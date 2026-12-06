@@ -1,0 +1,9 @@
+# Virtual environments
+venv_rag1_faq/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
