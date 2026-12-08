@@ -4,6 +4,7 @@
 import sys
 
 import httpx2
+import psycopg
 from groq import Groq
 
 from src.config import config
@@ -53,6 +54,22 @@ def vecteur_de_test() -> list[float]:
     return reponse.json()["data"][0]["embedding"]
 
 
+# La base répond-elle, et l'extension vector y est-elle active ?
+def tester_base() -> str:
+    # Connexion directe : connecter() échouerait avant le message si l'extension manquait
+    try:
+        with psycopg.connect(config.DATABASE_URL, connect_timeout=5) as connexion:
+            pg, vector = connexion.execute(
+                "SELECT current_setting('server_version'), "
+                "(SELECT extversion FROM pg_extension WHERE extname = 'vector')"
+            ).fetchone()
+    except psycopg.OperationalError as erreur:
+        raise RuntimeError(f"{erreur} (la base est-elle lancée ? docker compose up -d --wait)")
+    if not vector:
+        raise RuntimeError("extension vector absente de la base")
+    return f"PostgreSQL {pg}, pgvector {vector}"
+
+
 def presence(cle) -> str:
     return "présente" if cle else "absente"
 
@@ -68,5 +85,6 @@ print(
 resultats = [
     verifier("modèle de génération", tester_generation),
     verifier("modèle d'embedding", lambda: f"{len(vecteur_de_test())} dimensions"),
+    verifier("base de données", tester_base),
 ]
 sys.exit(0 if all(resultats) else 1)

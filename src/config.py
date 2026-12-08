@@ -15,6 +15,7 @@ class Config(BaseModel):
     GROQ_API_KEY: str | None = None
     JINA_API_KEY: str | None = None
     VOYAGE_API_KEY: str | None = None
+    DATABASE_URL: str = Field(pattern=r"^postgres(ql)?://")
 
     # Chaque fournisseur utilisé doit avoir sa clé
     @model_validator(mode="after")
@@ -35,6 +36,8 @@ class Config(BaseModel):
 def message_francais(erreur) -> str:
     if erreur["type"] in ("missing", "string_too_short"):
         return "valeur obligatoire"
+    if erreur["type"] == "string_pattern_mismatch":
+        return "attendu : postgres://utilisateur:mot-de-passe@hôte:port/base"
     if erreur["type"] == "literal_error":
         return f"option invalide, valeur attendue : {erreur['ctx']['expected'].replace(' or ', ' ou ')}"
     return erreur["msg"].removeprefix("Value error, ")
