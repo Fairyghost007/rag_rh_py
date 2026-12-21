@@ -4,7 +4,7 @@ import sys
 from typing import Literal
 
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 
 class Config(BaseModel):
@@ -15,7 +15,15 @@ class Config(BaseModel):
     GROQ_API_KEY: str | None = None
     JINA_API_KEY: str | None = None
     VOYAGE_API_KEY: str | None = None
+    # Taille réduite des vecteurs, si le modèle le permet (Jina v3, Voyage) : à laisser vide sinon
+    EMBEDDING_DIMENSIONS: int | None = Field(default=None, gt=0)
     DATABASE_URL: str = Field(pattern=r"^postgres(ql)?://")
+
+    # Une ligne « EMBEDDING_DIMENSIONS= » laissée vide équivaut à une variable absente
+    @field_validator("EMBEDDING_DIMENSIONS", mode="before")
+    @classmethod
+    def dimensions_vides(cls, valeur):
+        return None if valeur == "" else valeur
 
     # Chaque fournisseur utilisé doit avoir sa clé
     @model_validator(mode="after")
@@ -28,6 +36,9 @@ class Config(BaseModel):
             cle = cles[fournisseur]
             if not getattr(self, cle):
                 manquantes.append(f"{cle} : clé requise, car le fournisseur {fournisseur} est utilisé")
+        # sentence_transformers renvoie toujours la dimension native du modèle
+        if self.EMBEDDING_DIMENSIONS and self.EMBEDDING_PROVIDER == "sentence_transformers":
+            manquantes.append("EMBEDDING_DIMENSIONS : non pris en charge avec sentence_transformers : retirez la ligne")
         if manquantes:
             raise ValueError("\n✖ ".join(manquantes))
         return self
@@ -36,6 +47,10 @@ class Config(BaseModel):
 def message_francais(erreur) -> str:
     if erreur["type"] in ("missing", "string_too_short"):
         return "valeur obligatoire"
+    if erreur["type"] == "greater_than":
+        return "un entier positif est attendu"
+    if erreur["type"] == "int_parsing":
+        return "un nombre entier est attendu"
     if erreur["type"] == "string_pattern_mismatch":
         return "attendu : postgres://utilisateur:mot-de-passe@hôte:port/base"
     if erreur["type"] == "literal_error":
