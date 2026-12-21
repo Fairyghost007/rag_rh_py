@@ -56,16 +56,20 @@ def appel_sentence_transformers(r: Config) -> Embedder:
     return appel
 
 
-# Jina : le paramètre task indique au modèle s'il encode une requête ou un passage
+# Jina : le paramètre task indique au modèle s'il encode une requête ou un passage.
+# Il est propre à jina-embeddings-v3 : les anciens modèles (v2, par exemple) ne le connaissent pas.
 def appel_jina(r: Config) -> Embedder:
+    asymetrique = bool(re.search("v3", r.EMBEDDING_MODEL))
+
     def appel(textes: list[str], usage: Usage) -> list[list[float]]:
+        task = "retrieval.query" if usage == "requete" else "retrieval.passage"
         return post_embeddings(
             "Jina",
             "https://api.jina.ai/v1/embeddings",
             r.JINA_API_KEY,
             {
                 "model": r.EMBEDDING_MODEL,
-                "task": "retrieval.query" if usage == "requete" else "retrieval.passage",
+                "task": task if asymetrique else None,
                 "dimensions": r.EMBEDDING_DIMENSIONS,
                 "input": textes,
             },
