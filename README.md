@@ -1,4 +1,39 @@
-# Un premier RAG : répond à une question à partir de la FAQ RH .
-### Lancement : node --env-file=.env premier-rag.ts "Votre question"
+# Rhéa, assistant RH de Kalyo — RAG en Python
 
-### verification: python -m src.outils.verifier_config
+Port Python du projet fil rouge : Groq pour la génération, Jina pour les embeddings, PostgreSQL + pgvector pour la base vectorielle.
+
+## Base de données
+
+PostgreSQL + pgvector sur le port **5436** (celui du projet TypeScript est sur 5433 : les deux peuvent tourner en même temps).
+
+```sh
+docker compose up -d --wait   # démarre la base
+docker compose down           # l'arrête (les données restent dans le volume)
+```
+
+## Commandes
+
+```sh
+python -m src.outils.verifier_config                                 # vérifie clés, modèles et base
+python premier_rag.py "Combien de jours de télétravail ai-je par semaine ?"
+python -m src.outils.essai_pgvector                                  # premier essai de pgvector
+python -m src.outils.inventaire_corpus                               # inventaire de corpus/
+python -m src.outils.essai_similarite                                # produit scalaire, cosinus, distance
+python -m src.outils.essai_embeddings ["question"]                   # embeddings, dimension, requête/document
+python -m src.outils.essai_multilingue [fournisseur:modèle ...]      # ex. jina:jina-embeddings-v3
+python -m src.outils.chercher "votre question" [--k 5] [--min 0.8] [--mesure]
+python -m src.outils.paires                                          # paires de phrases proches
+python -m src.outils.carte_des_sens                                  # écrit carte-des-sens.svg
+python -m src.outils.extraire [fichier]                              # texte Markdown extrait d'un fichier du corpus
+python -m src.outils.pdf_brut [fichier] [page]                       # texte brut puis lignes reconstruites d'un PDF
+python -m src.outils.tickets [id]                                    # tickets : brut, indexé, données personnelles
+python -m src.outils.documents [id]                                  # tout le corpus au format commun
+python -m src.outils.metadonnees [id]                                # métadonnées de tout le corpus
+python -m src.outils.ingest                                          # écrit donnees/documents.jsonl et le journal
+python -m src.outils.decouper [POL-NF-01] [--strategie fixe|semantique] [--taille 300] [--chevauchement 0] [--unite caracteres]
+python -m src.outils.contextualiser [POL-NF-01]                      # contextualise les chunks avec Groq
+python -m src.outils.comparer ["votre question"]                     # compare trois stratégies de découpage
+python -m unittest                                                   # tests
+```
+
+`donnees/documents.jsonl` et `donnees/ingestion.log` sont générés par l'ingestion et ne sont pas versionnés.

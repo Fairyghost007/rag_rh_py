@@ -3,11 +3,11 @@
 # Le script n'affiche jamais la valeur d'une clé.
 import sys
 
-import httpx2
 import psycopg
 from groq import Groq
 
 from src.config import config
+from src.embeddings.fournisseurs import vectoriser
 
 
 def verifier(nom, test) -> bool:
@@ -29,29 +29,10 @@ def tester_generation() -> str:
     return config.LLM_MODEL
 
 
-# Calcule le vecteur d'un court texte avec le fournisseur d'embeddings configuré
+# Calcule le vecteur d'un court texte avec le fournisseur d'embeddings configuré.
+# On passe par le même chemin que l'indexation (tâche « document », reprises) : la dimension affichée est la vraie
 def vecteur_de_test() -> list[float]:
-    if config.EMBEDDING_PROVIDER == "sentence_transformers":
-        # Import ici : la bibliothèque est lente à charger et inutile avec Jina ou Voyage
-        from sentence_transformers import SentenceTransformer
-
-        modele = SentenceTransformer(config.EMBEDDING_MODEL)
-        return modele.encode(["test"], normalize_embeddings=True)[0].tolist()
-
-    if config.EMBEDDING_PROVIDER == "jina":
-        url, cle = "https://api.jina.ai/v1/embeddings", config.JINA_API_KEY
-    else:
-        url, cle = "https://api.voyageai.com/v1/embeddings", config.VOYAGE_API_KEY
-
-    reponse = httpx2.post(
-        url,
-        headers={"Authorization": f"Bearer {cle}"},
-        json={"model": config.EMBEDDING_MODEL, "input": ["test"]},
-        timeout=30,
-    )
-    if reponse.is_error:
-        raise RuntimeError(f"HTTP {reponse.status_code} : {reponse.text}")
-    return reponse.json()["data"][0]["embedding"]
+    return vectoriser(["test"], "document")[0]
 
 
 # La base répond-elle, et l'extension vector y est-elle active ?

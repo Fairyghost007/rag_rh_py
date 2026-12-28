@@ -28,7 +28,7 @@ def duree(debut: float) -> str:
 
 # 1. Indexer la FAQ : un passage par question-réponse, avec un cache de vecteurs propre au modèle
 passages = [Passage(e.id, f"{e.question}\n{e.reponse}") for e in charger_faq()]
-modele = "-".join(str(x) for x in (config.EMBEDDING_PROVIDER, config.EMBEDDING_MODEL, config.EMBEDDING_DIMENSIONS) if x)
+modele = "-".join((config.EMBEDDING_PROVIDER, config.EMBEDDING_MODEL))
 nom_fichier = re.sub(r"[^\w.-]+", "_", modele, flags=re.ASCII)  # lettres sans accent, chiffres, « . » et « - » seulement
 fichier_cache = f".cache/embeddings/{nom_fichier}.json"
 debut = time.perf_counter()

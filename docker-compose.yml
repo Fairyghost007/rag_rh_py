@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?manquant dans .env}
     ports:
       # HOST_IP:HOST_PORT:CONTAINER_PORT
-      - "127.0.0.1:5433:5432" # accessible depuis votre machine seulement
+      - "127.0.0.1:5436:5432" # accessible depuis votre machine seulement (5433 est pris par le projet TypeScript)
     volumes:
       - donnees:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro

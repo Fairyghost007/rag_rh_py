@@ -27,7 +27,7 @@ questions = [
 ]
 
 # Les modèles à comparer : celui de .env, puis ceux passés en argument sous la forme fournisseur:modèle
-FOURNISSEURS = ["sentence_transformers", "jina", "voyage"]
+FOURNISSEURS = ["jina", "voyage"]
 noms = [f"{config.EMBEDDING_PROVIDER}:{config.EMBEDDING_MODEL}", *sys.argv[1:]]
 modeles = []
 for nom in noms:
@@ -42,12 +42,9 @@ for nom in noms:
     modeles.append((nom, fournisseur, modele))
 
 for nom, fournisseur, modele in modeles:
-    # On part de config, qui garde les clés d'API, et on ne remplace que le fournisseur et le modèle.
-    # EMBEDDING_DIMENSIONS=None : chaque modèle rend ses vecteurs complets.
+    # On part de config, qui garde les clés d'API, et on ne remplace que le fournisseur et le modèle
     vectoriser = creer_embedder(
-        config.model_copy(
-            update={"EMBEDDING_PROVIDER": fournisseur, "EMBEDDING_MODEL": modele, "EMBEDDING_DIMENSIONS": None}
-        )
+        config.model_copy(update={"EMBEDDING_PROVIDER": fournisseur, "EMBEDDING_MODEL": modele})
     )
 
     vecteurs = vectoriser([p["texte"] for p in passages], "document")
