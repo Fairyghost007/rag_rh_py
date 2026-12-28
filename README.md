@@ -37,6 +37,10 @@ python -m src.outils.indexer [--reconstruire] [--halfvec] [--lot 100] # indexe l
 python -m src.outils.rechercher ["votre question"] [--k 5] [--site lyon] [--type politique] [--langue fr] [--date AAAA-MM-JJ] [--plan] [--index]
 python -m src.outils.mesurer_index [--lignes 20000]                  # rappel HNSW / IVFFlat (après indexer)
 python -m src.outils.enregistrer_exemples                            # régénère test/exemples/recherche.json
+python -m src.outils.afficher_prompt ["votre question"] [--k 8] [--budget 1500] [--date AAAA-MM-JJ]
+python -m src.outils.repondre ["votre question"] [--json] [--seuil 0.33] [--date AAAA-MM-JJ]
+python -m src.outils.seuils                                          # mesure le seuil d'abstention
+python -m src.outils.lancer_serveur                                  # chat sur http://localhost:3000, POST /ask en SSE
 python -m unittest                                                   # tests
 ```
 

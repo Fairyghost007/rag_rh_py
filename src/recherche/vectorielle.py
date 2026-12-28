@@ -12,6 +12,7 @@ class Filtres:
     types: list[str] | None = None  # politique, accord, faq, intranet ou ticket
     langue: str | None = None  # fr ou en
     en_vigueur_le: str | None = None  # une date, AAAA-MM-JJ : seulement les documents qui s'appliquaient ce jour-là
+    acces: list[str] | None = None  # tous, manager ou rh : qui a le droit de lire le document
 
 
 # La requête SQL et ses valeurs. Le vecteur de la question sert deux fois : pour le score et pour le tri
@@ -33,6 +34,9 @@ def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tup
     if filtres.en_vigueur_le:
         filtres_valeurs.extend([filtres.en_vigueur_le, filtres.en_vigueur_le])
         conditions.append("date_effet <= %s AND (date_fin IS NULL OR date_fin > %s)")
+    if filtres.acces:
+        filtres_valeurs.append(filtres.acces)
+        conditions.append("acces = ANY(%s)")
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     # <=> est la distance cosinus : trier sur elle, en ordre croissant, permet à PostgreSQL d'utiliser l'index HNSW
     sql = (

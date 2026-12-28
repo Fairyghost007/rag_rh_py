@@ -23,6 +23,13 @@ class TestVectorielle(unittest.TestCase):
         self.assertIn("WHERE date_effet <= %s AND (date_fin IS NULL OR date_fin > %s)", sql)
         self.assertEqual(valeurs, ["[0.6,0.8]", "2026-01-15", "2026-01-15", "[0.6,0.8]"])
 
+    def test_requete_ne_garde_que_les_documents_dont_l_acces_est_permis(self):
+        sql, valeurs = requete([0.6, 0.8], 5, Filtres(en_vigueur_le="2026-10-05", acces=["tous"]))
+        self.assertIn(
+            "WHERE date_effet <= %s AND (date_fin IS NULL OR date_fin > %s) AND acces = ANY(%s)", sql
+        )
+        self.assertEqual(valeurs, ["[0.6,0.8]", "2026-10-05", "2026-10-05", ["tous"], "[0.6,0.8]"])
+
 
 if __name__ == "__main__":
     unittest.main()
