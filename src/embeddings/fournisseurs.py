@@ -89,3 +89,8 @@ def creer_embedder(reglages: Config = config) -> Embedder:
 
 # L'embedder configuré dans .env, celui qu'utilise tout le projet
 vectoriser = creer_embedder()
+
+
+# Le nom complet du modèle configuré : deux noms différents donnent des vecteurs qui ne se comparent pas
+def nom_du_modele(reglages: Config = config) -> str:
+    return " ".join((reglages.EMBEDDING_PROVIDER, reglages.EMBEDDING_MODEL))

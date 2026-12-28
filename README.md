@@ -33,7 +33,12 @@ python -m src.outils.ingest                                          # écrit do
 python -m src.outils.decouper [POL-NF-01] [--strategie fixe|semantique] [--taille 300] [--chevauchement 0] [--unite caracteres]
 python -m src.outils.contextualiser [POL-NF-01]                      # contextualise les chunks avec Groq
 python -m src.outils.comparer ["votre question"]                     # compare trois stratégies de découpage
+python -m src.outils.indexer [--reconstruire] [--halfvec] [--lot 100] # indexe les chunks dans PostgreSQL
+python -m src.outils.rechercher ["votre question"] [--k 5] [--site lyon] [--type politique] [--langue fr] [--date AAAA-MM-JJ] [--plan] [--index]
+python -m src.outils.mesurer_index [--lignes 20000]                  # rappel HNSW / IVFFlat (après indexer)
+python -m src.outils.enregistrer_exemples                            # régénère test/exemples/recherche.json
 python -m unittest                                                   # tests
 ```
 
-`donnees/documents.jsonl` et `donnees/ingestion.log` sont générés par l'ingestion et ne sont pas versionnés.
+`donnees/documents.jsonl`, `donnees/chunks.jsonl` et `donnees/ingestion.log` sont générés et ne sont pas versionnés.
+Les tests de recherche utilisent un schéma à part (`essai_recherche`) dans la base PostgreSQL du projet : démarrez-la (`docker compose up -d --wait`) avant `python -m unittest`, sinon ces tests sont ignorés.
