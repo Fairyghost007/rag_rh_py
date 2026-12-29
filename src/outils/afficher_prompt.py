@@ -7,7 +7,7 @@ import sys
 from src.db import BasePostgres, connecter
 from src.generation.prompt import BUDGET_PASSAGES, PASSAGES_DEMANDES, assembler, baliser, estimer_tokens
 from src.generation.systeme import lire_prompt_systeme
-from src.recherche.passages import aujourdhui, trouver_passages
+from src.recherche.passages import aujourdhui, outils_par_defaut, trouver_passages
 
 parser = argparse.ArgumentParser(description="Affiche le prompt augmenté sans appeler le LLM.")
 parser.add_argument("question", nargs="?", default="Combien de jours de télétravail ai-je par semaine ?")

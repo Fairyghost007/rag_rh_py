@@ -100,7 +100,7 @@ class TestApi(unittest.TestCase):
         client = TestClient(creer_serveur(dependances(llm(MorceauFin(usage)))))
         self.assertEqual(client.post("/ask", content=json.dumps({"question": "Combien ?"})).status_code, 415)
         self.assertEqual(
-            client.post("/ask", headers=ENTETES_JSON, content=json.dumps({"question": "a" * 20000})).status_code,
+            client.post("/ask", headers=ENTETES_JSON, content=json.dumps({"question": "a" * 70000})).status_code,
             413,
         )
 

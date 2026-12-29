@@ -12,7 +12,9 @@ from src.generation.abstention import MODELE_DU_SEUIL
 from src.generation.generateur import creer_generateur_en_flux
 from src.generation.prompt import BUDGET_PASSAGES, PASSAGES_DEMANDES
 from src.generation.systeme import lire_prompt_systeme
-from src.recherche.passages import aujourdhui, trouver_passages
+from src.llm import creer_llm
+from src.recherche.conversation import condenser
+from src.recherche.passages import Outils, aujourdhui, outils_par_defaut, trouver_passages
 
 PORT = int(os.environ.get("PORT", "3000"))
 if nom_du_modele() != MODELE_DU_SEUIL:
@@ -23,14 +25,17 @@ if nom_du_modele() != MODELE_DU_SEUIL:
 systeme = lire_prompt_systeme()
 connexion = connecter()
 base = BasePostgres(connexion)
+outils = outils_par_defaut()
+llm_condensation = creer_llm() if outils.llm is None else outils.llm
 
 app = creer_serveur(
     Dependances(
-        chercher=lambda question, date: trouver_passages(base, question, PASSAGES_DEMANDES, date),
+        chercher=lambda question, date: trouver_passages(base, question, PASSAGES_DEMANDES, date, outils=outils),
         generer=creer_generateur_en_flux(),
         systeme=systeme,
         budget=BUDGET_PASSAGES,
         date=aujourdhui,
+        condenser=lambda question, historique: condenser(question, historique, llm_condensation),
     )
 )
 # 127.0.0.1 : le serveur ne répond qu'à cette machine, pas au reste du réseau

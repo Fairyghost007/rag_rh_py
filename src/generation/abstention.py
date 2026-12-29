@@ -14,9 +14,15 @@ MESSAGE_ABSTENTION = (
 )
 
 
+# Le score du passage le plus proche de la question (0 sans passage). La fusion et le reclassement changent l'ordre
+# des passages, pas leurs scores
+def meilleur_score(resultats: list[dict]) -> float:
+    return max([0.0] + [r["score"] for r in resultats])
+
+
 # 1. Avant le LLM : même le passage le plus proche est loin de la question
 def hors_corpus(resultats: list[dict], seuil: float = SEUIL) -> bool:
-    return (resultats[0]["score"] if resultats else 0) < seuil
+    return meilleur_score(resultats) < seuil
 
 
 # 2. Après le LLM : pas de source, pas de réponse. Quand la réponse donne des extraits (en JSON),

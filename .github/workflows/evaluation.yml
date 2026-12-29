@@ -1,0 +1,46 @@
+# Évaluer Rhéa à chaque push et à chaque pull request : les tests, puis la récupération sur le jeu d'évaluation.
+# Aucun appel LLM dans ce job : il ne demande que JINA_API_KEY (secrét GitHub Actions, gratuit).
+# Les étapes avec un LLM (réponses, juge) se lancent à la main avec GROQ_API_KEY.
+name: Évaluation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch: # pour la lancer à la main depuis l'onglet Actions
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recuperation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env: # identifiants locaux jetables pour la base du conteneur (aucun secret du dépôt)
+      LLM_PROVIDER: groq
+      LLM_MODEL: openai/gpt-oss-120b
+      EMBEDDING_PROVIDER: jina
+      EMBEDDING_MODEL: jina-embeddings-v3
+      JINA_API_KEY: ${{ secrets.JINA_API_KEY }}
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci
+      POSTGRES_DB: ghoste
+      DATABASE_URL: postgresql://ci:ci@localhost:5436/ghoste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: docker compose up -d --wait
+      - run: python -m unittest
+      - run: python -m src.outils.ingest
+      - run: python -m src.outils.decouper
+      - run: python -m src.outils.indexer
+      - run: python -m src.outils.verifier_jeu
+      # Échoue si une moyenne passe sous son minimum (eval/minimums.json)
+      - run: python -m src.outils.evaluer_recherche --minimums eval/minimums.json

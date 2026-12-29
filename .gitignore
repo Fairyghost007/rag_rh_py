@@ -10,3 +10,5 @@ __pycache__/
 .cache/
 carte-des-sens.svg
 donnees/
+eval/candidates.json
+eval/traces/

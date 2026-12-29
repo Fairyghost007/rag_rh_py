@@ -41,6 +41,17 @@ python -m src.outils.afficher_prompt ["votre question"] [--k 8] [--budget 1500] 
 python -m src.outils.repondre ["votre question"] [--json] [--seuil 0.33] [--date AAAA-MM-JJ]
 python -m src.outils.seuils                                          # mesure le seuil d'abstention
 python -m src.outils.lancer_serveur                                  # chat sur http://localhost:3000, POST /ask en SSE
+python -m src.outils.verifier_jeu                                    # vérifie eval/jeu.json contre la base
+python -m src.outils.evaluer_recherche [--k 8] [--sans-llm] [--mode hybride] [--traces eval/traces/hybride.json] [--minimums eval/minimums.json]
+python -m src.outils.diagnostiquer eval/traces/hybride.json [--comparer eval/traces/autre.json]
+python -m src.outils.analyser_contexte [--voisins] [--k 8] [--budget 1500]
+python -m src.outils.evaluer [--nom AAAA-MM-JJ] [--ligne-de-base]    # évaluation complète (réponses, juge, bilan)
+# JUGE_MODEL=openai/gpt-oss-20b (dans .env) : modèle du juge, distinct de LLM_MODEL si le palier gratuit Groq
+# limite les appels par modèle. Les verdicts sont sauvés au fil de l'eau : relancer reprend là où ça s'est arrêté.
+python -m src.outils.evaluer_abstention                              # tableau d'abstention
+python -m src.outils.calibrer_juge                                   # juge vs étiquettes de référence
+python -m src.outils.analyser_erreurs --dossier eval/resultats/AAAA-MM-JJ
+python -m src.outils.generer_questions [--nombre 8]                  # candidates à relire
 python -m unittest                                                   # tests
 ```
 

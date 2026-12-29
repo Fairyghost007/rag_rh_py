@@ -40,6 +40,26 @@ def creer_index(base: Base, stockage: Stockage = "vector", table: str = "chunks"
     )
 
 
+# La recherche plein texte. La configuration rhea : celle du français, où chaque mot accentué passe par
+# troisdictionnaires : rhea_vides écarte les mots vides, unaccent retire les accents, french_stem ramène à la racine.
+# La colonne tsv : les mots du texte ramenés à leur racine, calculés par PostgreSQL à chaque écriture ; et l'index GIN
+def ajouter_plein_texte(base: Base, table: str = "chunks") -> None:
+    base.query("CREATE EXTENSION IF NOT EXISTS unaccent")
+    if not base.query("SELECT 1 FROM pg_ts_config WHERE cfgname = 'rhea'"):
+        base.query("DROP TEXT SEARCH DICTIONARY IF EXISTS rhea_vides")
+        base.query("CREATE TEXT SEARCH DICTIONARY rhea_vides (TEMPLATE = simple, STOPWORDS = french, ACCEPT = false)")
+        base.query("CREATE TEXT SEARCH CONFIGURATION rhea (COPY = french)")
+        base.query(
+            "ALTER TEXT SEARCH CONFIGURATION rhea ALTER MAPPING FOR hword, hword_part, word "
+            "WITH rhea_vides, unaccent, french_stem"
+        )
+    base.query(
+        f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS tsv tsvector "
+        "GENERATED ALWAYS AS (to_tsvector('rhea', texte)) STORED"
+    )
+    base.query(f"CREATE INDEX IF NOT EXISTS {table}_tsv_idx ON {table} USING gin (tsv)")
+
+
 # Le modèle qui a calculé les vecteurs de la base, noté dans la table indexation (une seule ligne).
 # None si la base n'a pas encore été indexée de cette façon
 @dataclass
@@ -76,3 +96,4 @@ def basculer(base: Base) -> None:
     base.query("ALTER TABLE chunks_nouveau RENAME TO chunks")
     base.query("ALTER INDEX chunks_nouveau_pkey RENAME TO chunks_pkey")
     base.query("ALTER INDEX chunks_nouveau_embedding_idx RENAME TO chunks_embedding_idx")
+    base.query("ALTER INDEX IF EXISTS chunks_nouveau_tsv_idx RENAME TO chunks_tsv_idx")

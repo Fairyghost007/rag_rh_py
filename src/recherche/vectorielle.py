@@ -1,6 +1,5 @@
 # Recherche vectorielle dans PostgreSQL : les k chunks les plus proches de la question, filtrés par leurs métadonnées
 from dataclasses import dataclass
-from typing import Any
 
 from src.stockage.base import Base
 from src.stockage.chunks import vecteur_sql
@@ -15,29 +14,34 @@ class Filtres:
     acces: list[str] | None = None  # tous, manager ou rh : qui a le droit de lire le document
 
 
-# La requête SQL et ses valeurs. Le vecteur de la question sert deux fois : pour le score et pour le tri
-def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tuple[str, list[Any]]:
-    filtres = filtres or Filtres()
-    texte_vecteur = vecteur_sql(vecteur)  # la forme que pgvector attend : « [0.6,0.8] »
-    filtres_valeurs: list[Any] = []
-    conditions: list[str] = []
+# Les conditions SQL des filtres, à mettre dans le WHERE. Chaque valeur s'ajoute à valeurs ; la recherche plein texte
+# partage ces filtres avec la recherche vectorielle
+def conditions(filtres: Filtres, valeurs: list) -> list[str]:
+    liste: list[str] = []
     if filtres.sites:
-        filtres_valeurs.append(filtres.sites)
-        conditions.append("sites && %s")  # && : au moins un site en commun
+        valeurs.append(filtres.sites)
+        liste.append("sites && %s")
     if filtres.types:
-        filtres_valeurs.append(filtres.types)
-        conditions.append("type = ANY(%s)")
+        valeurs.append(filtres.types)
+        liste.append("type = ANY(%s)")
     if filtres.langue:
-        filtres_valeurs.append(filtres.langue)
-        conditions.append("langue = %s")
-    # En vigueur à cette date : le document s'applique déjà, et aucun texte plus récent ne l'a encore remplacé
+        valeurs.append(filtres.langue)
+        liste.append("langue = %s")
     if filtres.en_vigueur_le:
-        filtres_valeurs.extend([filtres.en_vigueur_le, filtres.en_vigueur_le])
-        conditions.append("date_effet <= %s AND (date_fin IS NULL OR date_fin > %s)")
+        valeurs.extend([filtres.en_vigueur_le, filtres.en_vigueur_le])
+        liste.append("date_effet <= %s AND (date_fin IS NULL OR date_fin > %s)")
     if filtres.acces:
-        filtres_valeurs.append(filtres.acces)
-        conditions.append("acces = ANY(%s)")
-    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+        valeurs.append(filtres.acces)
+        liste.append("acces = ANY(%s)")
+    return liste
+
+
+def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tuple[str, list]:
+    filtres = filtres or Filtres()
+    texte_vecteur = vecteur_sql(vecteur)
+    filtres_valeurs: list = []
+    liste = conditions(filtres, filtres_valeurs)
+    where = f"WHERE {' AND '.join(liste)}" if liste else ""
     # <=> est la distance cosinus : trier sur elle, en ordre croissant, permet à PostgreSQL d'utiliser l'index HNSW
     sql = (
         "SELECT id, document, titres, texte, 1 - (embedding <=> %s) AS score "
@@ -49,3 +53,24 @@ def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tup
 def chercher(base: Base, vecteur: list[float], k: int = 5, filtres: Filtres | None = None) -> list[dict]:
     sql, valeurs = requete(vecteur, k, filtres)
     return base.query(sql, valeurs)
+
+
+# La similarité cosinus de passages donnés par leur identifiant : pour ceux qu'une autre recherche a trouvés
+def similarites(base: Base, vecteur: list[float], ids: list[str]) -> list[dict]:
+    if not ids:
+        return []
+    return base.query(
+        "SELECT id, document, titres, texte, 1 - (embedding <=> %s) AS score FROM chunks WHERE id = ANY(%s)",
+        [vecteur_sql(vecteur), ids],
+    )
+
+
+# Les vecteurs de passages donnés par leur identifiant : pour comparer les passages entre eux
+def vecteurs(base: Base, ids: list[str]) -> dict[str, list[float]]:
+    if not ids:
+        return {}
+    lignes = base.query("SELECT id, embedding FROM chunks WHERE id = ANY(%s)", [ids])
+    return {
+        l["id"]: l["embedding"].to_list() if hasattr(l["embedding"], "to_list") else l["embedding"]
+        for l in lignes
+    }

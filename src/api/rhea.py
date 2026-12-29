@@ -8,6 +8,7 @@ from src.generation.generateur import MorceauCitation, MorceauFin, MorceauTexte
 from src.generation.prompt import PromptAugmente, assembler, estimer_tokens
 from src.generation.systeme import PromptSysteme
 from src.llm import Usage
+from src.recherche.conversation import Echange
 
 
 class Dependances:
@@ -18,19 +19,26 @@ class Dependances:
         systeme: PromptSysteme,
         budget: int,
         date: Callable[[], str],
+        condenser: Callable[[str, list[Echange]], str] | None = None,
     ):
         self.chercher = chercher
         self.generer = generer
         self.systeme = systeme
         self.budget = budget
         self.date = date
+        self.condenser = condenser
 
 
-def repondre_en_flux(question: str, dependances: Dependances) -> Iterator[dict]:
+def repondre_en_flux(posee: str, dependances: Dependances, historique: list[Echange] | None = None) -> Iterator[dict]:
+    historique = historique or []
     systeme, budget = dependances.systeme, dependances.budget
     version_du_prompt = f"v{systeme.version} {systeme.empreinte}"
     date = dependances.date()
-    # 1. Avant le LLM : une question trop loin de tous les passages, ou sans aucun passage gardé, n'est pas envoyée
+    # 0. Une question de suite est condensée avec l'historique en une question autonome, annoncée à la page
+    question = dependances.condenser(posee, historique) if historique and dependances.condenser else posee
+    if question != posee:
+        yield {"nom": "question", "donnees": {"question": question}}
+    # 1. Avant le LLM qui rédige : une question trop loin de tous les passages n'obtient pas de réponse rédigée
     resultats = dependances.chercher(question, date)
     prompt = assembler(
         question, resultats, systeme=systeme.texte, budget=budget, mesure=estimer_tokens, date=date
