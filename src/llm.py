@@ -4,8 +4,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-import time
 from typing import Callable
+
+from src.repris import avec_reprises
 
 MAX_TOKENS = 1024  # plafond de la sortie (réflexion comprise chez gpt-oss), large pour une ou deux phrases
 
@@ -26,22 +27,6 @@ class ReponseLlm:
 Llm = Callable[[str, str], ReponseLlm]
 
 
-# Le palier gratuit Groq limite à 10 requêtes/minute par modèle, et le réseau peut occasionnellement faillir :
-# on réessaie quelques fois avant d'abandonner. Un quota journalier épuisé ne se résout pas par un nouvel essai
-def _avec_reprises(appel):
-    import groq
-
-    for essai in range(1, 9):
-        try:
-            return appel()
-        except (groq.APIConnectionError, groq.RateLimitError, groq.APITimeoutError) as erreur:
-            message = str(erreur)
-            if essai == 8 or "requests per day" in message:
-                raise
-            delai = 1.5 * essai if isinstance(erreur, groq.RateLimitError) else min(10, 2 ** (essai - 1))
-            time.sleep(delai)
-
-
 # Groq : API compatible OpenAI. Les modèles gpt-oss réfléchissent avant de répondre ; un effort faible suffit
 # pour une ou deux phrases, et évite de consommer tout le plafond en réflexion.
 def appel_groq(modele: str | None = None) -> Llm:
@@ -55,7 +40,7 @@ def appel_groq(modele: str | None = None) -> Llm:
 
     def appel(debut: str, fin: str) -> ReponseLlm:
         options = {"reasoning_effort": "low"} if reflechit else {}
-        reponse = _avec_reprises(
+        reponse = avec_reprises(
             lambda: client.chat.completions.create(
                 model=modele,
                 max_completion_tokens=MAX_TOKENS,

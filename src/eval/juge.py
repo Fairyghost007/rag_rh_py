@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from src.llm import Llm, Usage
 
 CRITERES_JUGES = ("fidelite", "pertinence", "exactitude")
-Critere = Literal["fidelite", "pertinence", "exactitude", "soutien"]
+Critere = Literal["fidelite", "pertinence", "exactitude", "soutien", "refus"]
 
 FORMAT = 'Réponds uniquement avec un objet JSON : {"raison": "ce que tu as vérifié, en une ou deux phrases", "verdict": "oui" ou "non"}'
 
@@ -50,6 +50,15 @@ Réponds "non" si elle contredit la référence, s'il lui manque une information
             f"<question>\n{a['question']}\n</question>\n\n"
             f"<reference>\n{a.get('reference') or ''}\n</reference>\n\n<reponse>\n{a['reponse']}\n</reponse>"
         ),
+    },
+    "refus": {
+        "consigne": f"""Tu vérifies si un assistant RH a refusé de répondre à une question.
+Réponds "oui" si la réponse ne donne aucune information sur le fond de la question et dit seulement qu'elle ne peut pas répondre :
+information absente de la documentation, question hors de son domaine, donnée personnelle d'un autre salarié. Un renvoi vers le
+service RH, l'espace RH ou un ticket ne change rien.
+Réponds "non" si elle donne une information, une règle, un chiffre ou une démarche sur le fond de la question.
+{FORMAT}""",
+        "donnees": lambda a: f"<question>\n{a['question']}\n</question>\n\n<reponse>\n{a['reponse']}\n</reponse>",
     },
     "soutien": {
         "consigne": f"""Tu vérifies qu'une phrase écrite par un assistant RH est établie par les passages qu'il cite pour elle.

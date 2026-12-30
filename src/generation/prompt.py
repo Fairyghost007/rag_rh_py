@@ -39,10 +39,12 @@ _BALISE_PASSAGE = re.compile(r"<(\s*/?\s*passages?)", re.IGNORECASE)
 # 1. Un passage entre balises, avec son numéro (celui que Rhéa citera), son identifiant et son chemin de titres.
 # Une balise passage ou passages écrite dans le texte ou le titre, ouvrante ou fermante, quelles que soient la casse et les
 # espaces, est neutralisée : un passage ne peut ni fermer la liste ni en ouvrir un autre
-def baliser(passage: dict, numero: int) -> str:
+def baliser(passage: dict, numero: int | None = None) -> str:
+    # Sans numéro (l'agent, qui cherche plusieurs fois), le passage se cite par sa source
     titre = _BALISE_PASSAGE.sub(r"&lt;\1", " > ".join(passage["titres"]).replace('"', "'"))
     texte = _BALISE_PASSAGE.sub(r"&lt;\1", passage["texte"])
-    return f'<passage numero="{numero}" source="{passage["id"]}" titre="{titre}">\n{texte}\n</passage>'
+    attribut = "" if numero is None else f'numero="{numero}" '
+    return f'<passage {attribut}source="{passage["id"]}" titre="{titre}">\n{texte}\n</passage>'
 
 
 # 2. Les passages, du plus proche au moins proche, tant qu'ils tiennent dans le budget. Un passage trop long

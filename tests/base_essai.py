@@ -1,6 +1,7 @@
 # Base PostgreSQL de test isolée dans un schéma temporaire, avec la recherche plein texte (rhea) et des vecteurs 2D
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 import uuid
 
 from src.db import BasePostgres, connecter
@@ -53,6 +54,31 @@ def ligne_essai(id_: str, texte: str, vecteur: list[float], acces: str = "tous",
     )
     chunk = ChunkEssai(id_, doc_id, [id_], texte, len(texte.split()))
     return ligne(chunk, document, vecteur, None)
+
+
+@contextmanager
+def base_soldes():
+    """Base PostgreSQL isolée chargée avec corpus/soldes/soldes.sql (salariés et soldes fictifs)."""
+    connexion = connecter()
+    schema = "essai_" + uuid.uuid4().hex[:10]
+    base = BasePostgres(connexion)
+    try:
+        base.query(f"CREATE SCHEMA {schema}")
+        base.query(f"SET search_path TO {schema}, public")
+        sql = Path("corpus/soldes/soldes.sql").read_text(encoding="utf-8")
+        with connexion.cursor() as curseur:
+            curseur.execute(sql)
+        connexion.commit()
+        from src.rh.donnees import SCHEMA_DEMANDES
+
+        base.query(SCHEMA_DEMANDES)
+        yield base
+    finally:
+        try:
+            base.query("SET search_path TO public")
+            base.query(f"DROP SCHEMA IF EXISTS {schema} CASCADE")
+        finally:
+            connexion.close()
 
 
 @contextmanager

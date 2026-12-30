@@ -52,6 +52,12 @@ python -m src.outils.evaluer_abstention                              # tableau d
 python -m src.outils.calibrer_juge                                   # juge vs étiquettes de référence
 python -m src.outils.analyser_erreurs --dossier eval/resultats/AAAA-MM-JJ
 python -m src.outils.generer_questions [--nombre 8]                  # candidates à relire
+python -m src.outils.charger_donnees_rh                              # charge les salariés et soldes fictifs
+python -m src.outils.exporter_textes                                 # écrit donnees/textes/<id>.md
+python -m src.outils.agent ["votre question"] [--matricule K0101] [--recherche office|libre|secours] [--sources fichiers]
+python -m src.outils.evaluer_agent [--tours 5] [--traces eval/traces/agent.json]
+python -m src.outils.juger_agent [--traces eval/traces/agent.json]   # juge les réponses de l'agent
+python -m src.outils.serveur_mcp                                     # serveur MCP sur stdio
 python -m unittest                                                   # tests
 ```
 
