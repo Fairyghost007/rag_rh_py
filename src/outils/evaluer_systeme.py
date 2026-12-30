@@ -1,6 +1,7 @@
 # Faire répondre un système aux questions du jeu d'évaluation : maison, langchain ou file-search.
 # Lancement : python -m src.outils.evaluer_systeme --systeme maison|langchain|file-search [--traces …]
 import argparse
+from dataclasses import asdict, is_dataclass
 import json
 from pathlib import Path
 import time
@@ -20,6 +21,7 @@ parser = argparse.ArgumentParser(description="Évalue un système sur le jeu d'�
 parser.add_argument("--systeme", choices=SYSTEMES, required=True)
 parser.add_argument("--date", default=aujourdhui())
 parser.add_argument("--traces")
+parser.add_argument("--limite", type=int)
 args = parser.parse_args()
 fichier_traces = args.traces or f"eval/traces/{args.systeme}.json"
 
@@ -37,7 +39,11 @@ try:
         systeme("Combien de jours de congés ai-je par an ?", args.date, [])  # échauffe le modèle
 
     traces = []
-    for q in lire_jeu():
+    jeu = lire_jeu()
+    limite = args.limite or len(jeu)
+    if limite < 1:
+        raise ValueError("--limite attend un entier positif")
+    for q in jeu[:limite]:
         debut = time.perf_counter()
         historique = q.get("historique", []) if q["categorie"] == "couverte" else []
         r = systeme(q["question"], q.get("date") or args.date, historique)
@@ -49,7 +55,8 @@ try:
             "tours": 1, "dernierTour": False, "succes": None, "documents": documents,
             "succesDocument": None, "cites": r["cites"], "inventees": [],
             "tokens": r["usage"].entree + r["usage"].sortie, "secondes": secondes,
-            "reponse": r["reponse"], "usage": r["usage"], "recherchesFacturees": r["recherches"],
+            "reponse": r["reponse"], "usage": asdict(r["usage"]) if is_dataclass(r["usage"]) else r["usage"],
+            "recherchesFacturees": r["recherches"],
         }
         if q["categorie"] == "couverte":
             if all(p.get("id") for p in r["passages"]):
@@ -63,7 +70,7 @@ finally:
     connexion.close()
 
 couvertes = [t for t in traces if t["categorie"] == "couverte"]
-moy = lambda cle: round(sum(getattr(t["usage"], cle) for t in traces) / max(1, len(traces)))  # noqa: E731
+moy = lambda cle: round(sum(t["usage"][cle] for t in traces) / max(1, len(traces)))  # noqa: E731
 secondes = [t["secondes"] for t in traces]
 print(f"\nSystème {args.systeme} ({llm}, prompt v{prompt.version}), date {args.date}")
 print(f"  le document qui répond parmi ceux lus : {sum(1 for t in couvertes if t['succesDocument'])} sur {len(couvertes)}")

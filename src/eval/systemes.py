@@ -119,7 +119,7 @@ def systeme_file_search(cle: str, base_url: str, modele: str, store: str, system
                         {"role": "user", "parts": [{"text": f"Date du jour : {date}\n\nQuestion : {question}"}]},
                     ],
                     "tools": [{"fileSearch": {
-                        "fileSearchStores": [store], "topK": PASSAGES_DEMANDES,
+                        "fileSearchStoreNames": [store], "topK": PASSAGES_DEMANDES,
                         "metadataFilter": filtre_en_vigueur(date),
                     }}],
                     "generationConfig": {"temperature": 0, "maxOutputTokens": 4096},

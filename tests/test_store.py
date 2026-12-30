@@ -37,8 +37,7 @@ def passe(a: dict[str, str], filtre: str) -> bool:
             if int(a["fin"]) <= int(m.group(1)):
                 return False
             continue
-        m = re.fullmatch(r"\(type = (.+)\)", partie)
-        if m and a["type"] not in m.group(1).split(" OR type = "):
+        if partie.startswith("(type = ") and a["type"] not in re.findall(r'type = "([^"]+)"', partie):
             return False
     return True
 
@@ -69,7 +68,7 @@ class TestStore(unittest.TestCase):
             {"k": 8},
         )
         self.assertEqual(corps["systemInstruction"]["parts"][0]["text"], "Tu es Rhéa.")
-        self.assertEqual(corps["tools"][0]["fileSearch"]["fileSearchStores"], ["fileSearchStores/test"])
+        self.assertEqual(corps["tools"][0]["fileSearch"]["fileSearchStoreNames"], ["fileSearchStores/test"])
         self.assertEqual(corps["tools"][0]["fileSearch"]["topK"], 8)
         self.assertEqual([c["role"] for c in corps["contents"]], ["user", "model", "user"])
         self.assertEqual(corps["contents"][-1]["parts"][0]["text"], "Date du jour : 2026-10-16\n\nQuestion : Combien de jours ?")

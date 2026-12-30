@@ -28,7 +28,7 @@ r = lire_reponse_gemini(
         json={
             "systemInstruction": {"parts": [{"text": "Cherche dans la documentation RH les passages qui répondent à la question. Cite les fichiers."}]},
             "contents": [{"role": "user", "parts": [{"text": f"Date du jour : {args.date}\n\nQuestion : {args.question}"}]}],
-            "tools": [{"fileSearch": {"fileSearchStores": [store["id"]], "topK": args.k, **({"metadataFilter": filtre} if filtre else {})}}],
+            "tools": [{"fileSearch": {"fileSearchStoreNames": [store["id"]], "topK": args.k, **({"metadataFilter": filtre} if filtre else {})}}],
             "generationConfig": {"temperature": 0, "maxOutputTokens": 256},
         },
     ).json()

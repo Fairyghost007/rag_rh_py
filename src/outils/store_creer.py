@@ -6,7 +6,7 @@ from pathlib import Path
 from src.agent.fichiers import DOSSIER_TEXTES
 from src.decoupage.corpus import lire_documents
 from src.gere.client import client_gemini, gemini_fetch
-from src.gere.store import attributs_de, ecrire_store, FICHIER_STORE
+from src.gere.store import attributs_de, ecrire_store, FICHIER_STORE, metadonnees_gemini
 from src.recherche.passages import aujourdhui
 from src.stockage.chunks import date_de_fin
 
@@ -40,7 +40,7 @@ for d in ouverts:
     limite = "----rhea-gemini"
     partie = (
         f"--{limite}\nContent-Type: application/json; charset=UTF-8\n\n"
-        + __import__("json").dumps({"file": {"displayName": f"{d.id}.md", "customMetadata": attributs}}, ensure_ascii=False)
+        + __import__("json").dumps({"file": {"displayName": f"{d.id}.md"}}, ensure_ascii=False)
         + f"\n--{limite}\nContent-Type: text/markdown; charset=UTF-8\n\n{contenu}\n--{limite}--\n"
     )
     fichier = gemini_fetch(
@@ -56,7 +56,7 @@ for d in ouverts:
     ecrire_store(store)
     importation = gemini_fetch(
         base, cle, f"{cree['name']}:importFile", method="POST", headers={"Content-Type": "application/json"},
-        json={"fileName": nom_fichier, "customMetadata": attributs},
+        json={"fileName": nom_fichier, "customMetadata": metadonnees_gemini(attributs)},
     ).json()
     if importation.get("name"):
         attendre_operation(importation["name"])

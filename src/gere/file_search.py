@@ -1,5 +1,7 @@
 # Répondre avec l'outil file_search de Gemini : le modèle cherche lui-même dans le store, lit les passages trouvés
 # et répond en citant les fichiers. Une seule requête, là où Rhéa enchaîne recherche, prompt augmenté et génération.
+import re
+
 from src.gere.client import gemini_fetch
 from src.llm import Usage
 from src.repris import avec_reprises
@@ -25,7 +27,7 @@ def corps_gemini(demande: dict, reglages: dict) -> dict:
         "tools": [
             {
                 "fileSearch": {
-                    "fileSearchStores": [demande["store"]],
+                    "fileSearchStoreNames": [demande["store"]],
                     "topK": reglages["k"],
                     **({"metadataFilter": filtre} if filtre else {}),
                 }
@@ -42,8 +44,12 @@ def lire_reponse_gemini(reponse: dict) -> dict:
     passages = []
     for c in grounding.get("groundingChunks") or []:
         contexte = c.get("retrievedContext") or {}
-        nom = (contexte.get("title") or contexte.get("uri") or "?").removesuffix(".md").split("/")[-1]
-        passages.append({"document": nom, "score": 0, "texte": contexte.get("text", "")})
+        texte_chunk = contexte.get("text", "")
+        en_tete = re.match(r"^<!--\s*([A-Z][A-Z0-9-]*)\s*·", texte_chunk.strip())
+        titre = (contexte.get("title") or contexte.get("uri") or "?").removesuffix(".md").split("/")[-1]
+        meta = next((m.get("stringValue") for m in (contexte.get("customMetadata") or []) if m.get("key") == "document"), None)
+        nom = en_tete.group(1) if en_tete else (meta or (titre if re.fullmatch(r"[A-Z][A-Z0-9-]*", titre) else "?"))
+        passages.append({"document": nom, "score": 0, "texte": texte_chunk})
     citations = []
     for s in grounding.get("groundingSupports") or []:
         for i in dict.fromkeys(s.get("groundingChunkIndices") or []):

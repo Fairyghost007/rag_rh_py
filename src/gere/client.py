@@ -15,9 +15,10 @@ def client_gemini() -> tuple[str, str]:
 
 
 def gemini_fetch(base: str, cle: str, chemin: str, **kwargs) -> httpx2.Response:
+    racine = base.removesuffix("/v1beta") if chemin.startswith("upload/") else base
     reponse = httpx2.request(
         kwargs.pop("method", "GET"),
-        f"{base}/{chemin.lstrip('/')}",
+        f"{racine}/{chemin.lstrip('/')}",
         headers={"x-goog-api-key": cle, **kwargs.pop("headers", {})},
         timeout=120,
         **kwargs,

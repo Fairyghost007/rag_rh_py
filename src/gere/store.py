@@ -37,11 +37,19 @@ def attributs_de(document: Document, date_fin: str | None) -> dict[str, str]:
     }
 
 
+def metadonnees_gemini(attributs: dict[str, str]) -> list[dict]:
+    """Gemini attend une liste de paires {key, stringValue|numericValue}, pas un objet plat."""
+    return [
+        {"key": cle, "numericValue": int(valeur)} if cle in ("debut", "fin") else {"key": cle, "stringValue": valeur}
+        for cle, valeur in attributs.items()
+    ]
+
+
 def filtre_en_vigueur(date: str, types: list[str] | None = None) -> str:
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         raise ValueError(f"Date attendue au format AAAA-MM-JJ, reçu : {date}")
     jour = str(format_date(date))
     parties = [f"(debut <= {jour})", f"(fin > {jour})"]
     if types:
-        parties.append("(" + " OR ".join(f"type = {t}" for t in types) + ")")
+        parties.append("(" + " OR ".join(f'type = "{t}"' for t in types) + ")")
     return " AND ".join(parties)
