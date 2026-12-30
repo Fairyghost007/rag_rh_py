@@ -16,6 +16,7 @@ class Usage:
     entree: int  # tokens d'entrée
     en_cache: int  # dont tokens relus dans le cache
     sortie: int
+    ecrit_cache: int | None = None  # tokens écrits dans le cache, facturés à part par certains fournisseurs
 
 
 @dataclass

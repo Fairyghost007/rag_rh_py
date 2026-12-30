@@ -58,6 +58,14 @@ python -m src.outils.agent ["votre question"] [--matricule K0101] [--recherche o
 python -m src.outils.evaluer_agent [--tours 5] [--traces eval/traces/agent.json]
 python -m src.outils.juger_agent [--traces eval/traces/agent.json]   # juge les réponses de l'agent
 python -m src.outils.serveur_mcp                                     # serveur MCP sur stdio
+python -m src.outils.langchain ["votre question"] [--recherche rhea] # LangChain Python + Groq
+LLM_MODEL=qwen/qwen3.8-27b python -m src.outils.mastra ["votre question"]  # LangGraph (stand-in Mastra)
+python -m src.outils.evaluer_systeme --systeme maison|langchain|file-search
+python -m src.outils.comparer_systemes eval/traces/maison.json eval/traces/langchain.json
+python -m src.outils.store_creer                                     # Gemini File Search (GEMINI_API_KEY requis)
+python -m src.outils.store_chercher ["votre question"]
+python -m src.outils.store_repondre ["votre question"]
+python -m src.outils.store_supprimer
 python -m unittest                                                   # tests
 ```
 

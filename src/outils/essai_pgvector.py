@@ -1,6 +1,9 @@
 # Premier essai de pgvector : trois passages, une question, les plus proches d'abord.
 # Lancement : python -m src.outils.essai_pgvector (la base doit tourner)
-from pgvector import Vector
+try:
+    from pgvector import Vector
+except ImportError:  # pgvector 0.3.x (requis par langchain-postgres)
+    from pgvector.psycopg import Vector
 
 from src.db import connecter
 
