@@ -18,15 +18,22 @@ from src.ingestion.metadonnees import (
 from src.ingestion.pdf import pdf_vers_markdown
 from src.ingestion.tickets import charger_tickets, texte_du_ticket
 
-# Les dossiers du corpus à indexer. Les soldes de congés, en SQL, ne sont pas du texte à indexer
-DOSSIERS = ["politiques", "accords", "managers", "groupe", "intranet", "faq", "tickets"]
+# Les dossiers du corpus à indexer. Les soldes de congés, en SQL, ne sont pas du texte à indexer. Dans scans,
+# python -m src.outils.scans écrit, à côté de chaque image, sa transcription en Markdown (les images ne sont pas lues ici)
+DOSSIERS = ["politiques", "accords", "managers", "groupe", "intranet", "faq", "tickets", "scans"]
 FORMATS = [".pdf", ".html", ".md", ".json"]
 
 
 def lister_fichiers(racine: str = "corpus") -> list[str]:
     fichiers: list[str] = []
     for dossier in DOSSIERS:
-        for nom in sorted(os.listdir(os.path.join(racine, dossier))):
+        try:
+            noms = sorted(os.listdir(os.path.join(racine, dossier)))
+        except FileNotFoundError:
+            if dossier == "scans":
+                continue  # un corpus sans document scanné n'a pas de dossier scans
+            raise
+        for nom in noms:
             if os.path.splitext(nom)[1] in FORMATS:
                 fichiers.append(os.path.join(racine, dossier, nom))
     return fichiers
@@ -51,7 +58,11 @@ def charger(chemin: str) -> list[Document]:
         return [document(chemin, html_vers_markdown(html), lire_balises_meta(html))]
     if extension == ".md":
         entete, texte = separer_entete(Path(chemin).read_text(encoding="utf-8"))
-        return [document(chemin, texte, lire_entete_yaml(entete))]
+        brutes = lire_entete_yaml(entete)
+        # Une transcription faite par l'OCR se relit avant d'être crue
+        if isinstance(brutes, dict) and brutes.get("relue") is False:
+            print(f"{chemin} : transcription pas encore relue (relue: false)")
+        return [document(chemin, texte, brutes)]
     if extension == ".pdf":
         markdown = pdf_vers_markdown(chemin)
         return [document(chemin, markdown, lire_yaml_voisin(chemin))]

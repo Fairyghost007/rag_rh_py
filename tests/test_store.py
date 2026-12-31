@@ -37,7 +37,7 @@ def passe(a: dict[str, str], filtre: str) -> bool:
             if int(a["fin"]) <= int(m.group(1)):
                 return False
             continue
-        if partie.startswith("(type = ") and a["type"] not in re.findall(r'type = "([^"]+)"', partie):
+        if partie.lstrip("(").startswith("type = ") and a["type"] not in re.findall(r'type = "([^"]+)"', partie):
             return False
     return True
 

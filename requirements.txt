@@ -12,6 +12,7 @@ markdownify==1.2.4
 mcp==2.4.1
 pdfplumber==0.11.10
 pgvector==0.3.6  # imposé par langchain-postgres
+pglast==8.9  # analyseur PostgreSQL (libpg-query) pour valider le SQL du LLM
 psycopg==3.3.10
 psycopg-binary==3.3.10
 pydantic==2.14.4

@@ -214,8 +214,8 @@ class TestDecoupage(unittest.TestCase):
         documents = lire_documents()
         mesure = mesure_du_modele().mesure
         chunks = [c for d in documents for c in decouper_document(d, 300, mesure)]
-        self.assertEqual(len(documents), 127)
-        self.assertEqual(len(chunks), 449)
+        self.assertEqual(len(documents), 128)
+        self.assertEqual(len(chunks), 450)
         self.assertTrue(all(c.taille <= 300 for c in chunks))
 
 

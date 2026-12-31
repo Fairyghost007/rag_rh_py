@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import time
 from typing import Any, Callable, Iterator
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from src.agent.llm_agent import AppelOutil, LlmAgent, Message, ReponseAgent
 from src.generation.prompt import fin_du_message
@@ -68,6 +68,18 @@ def _ajouter(total: Usage, usage: Usage) -> None:
     total.sortie += usage.sortie
 
 
+def _completer_nulls(parametres: type[BaseModel], arguments: Any) -> Any:
+    """Un modèle peut omettre un champ facultatif (nullable) au lieu de l'envoyer à null : on le complète avant validation."""
+    if not isinstance(arguments, dict):
+        return arguments
+    champs = parametres.model_fields
+    complet = dict(arguments)
+    for nom, champ in champs.items():
+        if nom not in complet and type(None) in getattr(champ.annotation, "__args__", ()):
+            complet[nom] = None
+    return complet
+
+
 def executer(
     appel: AppelOutil,
     outils: list,
@@ -80,7 +92,7 @@ def executer(
         texte = f"Outil inconnu : {appel.nom}. Outils disponibles : {', '.join(o.nom for o in outils)}"
         return Execution(ResultatOutil(texte), True, "erreur")
     try:
-        lus = outil.valider(appel.arguments)
+        lus = outil.valider(_completer_nulls(outil.parametres, appel.arguments))
     except (ValidationError, ValueError, TypeError) as erreur:
         return Execution(ResultatOutil(f"Arguments refusés :\n{erreur}"), True, "erreur")
     if outil.aConfirmer is not None:
@@ -156,6 +168,10 @@ def agir(
     recherche = agent.get("recherche", "libre")
     if recherche == "office":
         yield from imposer_recherche(0, "recherche-d-office")
+    # Des appels que le code fait lui-même avant le premier tour (fiche du salarié connecté dans l'organigramme)
+    for appel in agent.get("appelsDOffice") or []:
+        messages.append(Message("assistant", "", appels=[appel]))
+        yield from traiter(appel, 0)
     for tour in range(1, tours_max + 1):
         budget_epuise = usage.entree + usage.sortie >= tokens_max
         dernier = tour > 1 and (tour == tours_max or budget_epuise)

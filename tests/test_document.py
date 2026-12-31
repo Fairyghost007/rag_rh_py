@@ -45,7 +45,7 @@ class TestDocument(unittest.TestCase):
 
     def test_tout_le_corpus_se_charge_sans_doublon(self):
         documents = [document for fichier in lister_fichiers() for document in charger(fichier)]
-        self.assertEqual(len(documents), 16 + 15 + 1 + 95)
+        self.assertEqual(len(documents), 16 + 15 + 1 + 95 + 1)
         self.assertEqual(len(dedoublonner(documents)[1]), 0)
         frais = next(d for d in documents if d.id == "POL-NF-01")
         self.assertEqual(frais.titre, "Politique notes de frais et déplacements")

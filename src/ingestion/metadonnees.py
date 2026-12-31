@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date
+import os
 from pathlib import Path
 import re
 from typing import Literal
@@ -79,9 +80,10 @@ def _charger_yaml(texte: str) -> object:
     return yaml.load(texte, Loader=_ChargeurYaml)
 
 
-# PDF : un fichier YAML voisin, du même nom
+# PDF et image scannée : un fichier YAML voisin, du même nom
 def lire_yaml_voisin(chemin_pdf: str) -> object:
-    chemin_yaml = chemin_pdf.removesuffix(".pdf") + ".yaml" if chemin_pdf.endswith(".pdf") else chemin_pdf + ".yaml"
+    stem, ext = os.path.splitext(chemin_pdf)
+    chemin_yaml = f"{stem}.yaml" if ext.lower() in (".pdf", ".jpg", ".jpeg", ".png") else f"{chemin_pdf}.yaml"
     try:
         return _charger_yaml(Path(chemin_yaml).read_text(encoding="utf-8"))
     except FileNotFoundError:

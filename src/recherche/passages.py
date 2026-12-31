@@ -105,7 +105,9 @@ def trouver_passages(
     n = max(k, reglages["candidats"]) if choix else max(k, profondeur)
 
     def chercher_tout(f: dict) -> list[list[dict]]:
-        return [_chercher_une_fois(base, q, n, Filtres(**{**filtres.__dict__, **f}), reglages) for q in requetes]
+        # extraire_filtres rend les clés du JSON du LLM (enVigueurLe), Filtres attend le nom Python (en_vigueur_le)
+        fusion = {**filtres.__dict__, **{("en_vigueur_le" if k == "enVigueurLe" else k): v for k, v in f.items()}}
+        return [_chercher_une_fois(base, q, n, Filtres(**fusion), reglages) for q in requetes]
 
     listes = chercher_tout(extraits)
     # Un filtre extrait à tort peut écarter tous les passages : on cherche sans les filtres extraits

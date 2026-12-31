@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.db import BasePostgres, connecter
 from src.rh.donnees import SCHEMA_DEMANDES
+from src.sql.acces import preparer_acces
 
 parser = argparse.ArgumentParser(description="Charge les salariés et leurs soldes dans la base.")
 parser.add_argument("--reconstruire", action="store_true")
@@ -15,7 +16,7 @@ connexion = connecter()
 base = BasePostgres(connexion)
 try:
     if args.reconstruire:
-        base.query("DROP TABLE IF EXISTS demandes_rh, soldes, salaries")
+        base.query("DROP TABLE IF EXISTS demandes_rh, soldes, salaries CASCADE")
     existe = base.query("SELECT to_regclass('salaries') IS NOT NULL AS existe")[0]["existe"]
     if existe:
         print("Les salariés sont déjà chargés (relancez avec --reconstruire pour tout recharger).")
@@ -25,6 +26,8 @@ try:
             curseur.execute(sql)
         connexion.commit()
     base.query(SCHEMA_DEMANDES)
+    preparer_acces(base)
+    print("Accès en lecture du text-to-SQL prêt : rôle rhea_lecture, sécurité par ligne, vue soldes_visibles")
     compte = base.query(
         "SELECT (SELECT count(*) FROM salaries) AS salaries, (SELECT count(*) FROM soldes) AS soldes, "
         "(SELECT count(*) FROM demandes_rh) AS demandes"

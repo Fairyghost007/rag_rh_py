@@ -12,6 +12,8 @@ from src.agent.boucle import agir, TOURS_MAX
 from src.agent.chercher import chercher_documents
 from src.agent.fichiers import DOSSIER_TEXTES, outils_fichiers
 from src.agent.llm_agent import creer_llm_agent
+from src.agent.organigramme import consulter_organigramme
+from src.agent.soldes_sql import interroger_soldes
 from src.agent.outils_rh import calculer_indemnite_km, consulter_profil, consulter_solde, ouvrir_ticket
 from src.agent.sources import fichiers_cites, sources_citees
 from src.config import config
@@ -41,7 +43,7 @@ recherches = (
     if sur_fichiers
     else [chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date))]
 )
-outils = [*recherches, consulter_solde(base), consulter_profil(base), calculer_indemnite_km(), ouvrir_ticket(base)]
+outils = [*recherches, consulter_solde(base), consulter_profil(base), consulter_organigramme(base), interroger_soldes(base, llm_simple), calculer_indemnite_km(), ouvrir_ticket(base)]
 llm_simple = creer_llm()
 agent = {
     "llm": creer_llm_agent(),

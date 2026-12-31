@@ -66,6 +66,11 @@ python -m src.outils.store_creer                                     # Gemini Fi
 python -m src.outils.store_chercher ["votre question"]
 python -m src.outils.store_repondre ["votre question"]
 python -m src.outils.store_supprimer
+python -m src.outils.scans [--forcer]                                # OCR Tesseract de corpus/scans/*.jpg → .md à relire
+python -m src.outils.note_de_frais corpus/formulaires/NDF-03-K0101-2026-10.jpg [--matricule K0101]
+python -m src.outils.organigramme ["prénom nom"] [--matricule K0042] [--verifier]
+python -m src.outils.sql "question" --matricule K0006               # text-to-SQL sécurisé (ou --requete "SELECT …")
+python -m src.outils.evaluer_c12                                    # évalue l'agent sur eval/jeu-c12.json
 python -m unittest                                                   # tests
 ```
 

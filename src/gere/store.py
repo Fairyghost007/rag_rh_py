@@ -51,5 +51,5 @@ def filtre_en_vigueur(date: str, types: list[str] | None = None) -> str:
     jour = str(format_date(date))
     parties = [f"(debut <= {jour})", f"(fin > {jour})"]
     if types:
-        parties.append("(" + " OR ".join(f'type = "{t}"' for t in types) + ")")
+        parties.append(" OR ".join(f'type = "{t}"' for t in types))
     return " AND ".join(parties)
