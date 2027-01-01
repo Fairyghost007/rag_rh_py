@@ -36,7 +36,7 @@ try:
             if reglages["condensation"] and q.get("historique") and outils.llm
             else q["question"]
         )
-        trouves = trouver_passages(base, question, args.k, q.get("date"), reglages, outils)
+        trouves = trouver_passages(base, question, args.k, "salarie", q.get("date"), reglages, outils)
         prompt = choisir(fusionner_voisins(trouves) if args.voisins else trouves, args.budget, estimer_tokens)
         envoyes = [id_ for p in prompt["passages"] for id_ in ids_du_passage(p["id"])]
         passages += len(prompt["passages"])

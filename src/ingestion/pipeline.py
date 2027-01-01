@@ -9,6 +9,9 @@ from pathlib import Path
 
 from src.ingestion.chargeurs import charger, lister_fichiers
 from src.ingestion.document import Document, dedoublonner, empreinte
+from src.ingestion.injection import reperer
+from src.ingestion.secrets import caviarder
+from src.rgpd.effacements import REGISTRE, lire_effacements
 from src.ingestion.metadonnees import lier_versions
 
 
@@ -26,6 +29,9 @@ class Bilan:
     nouveaux: list[str]
     modifies: list[str]
     supprimes: list[str]
+    quarantaine: list[dict]  # {"id": ..., "regles": [...]}, jamais le texte du ticket
+    effaces: list[str]  # documents écartés par le registre des effacements
+    secrets: list[dict]  # {"id": ..., "regles": [...]}, jamais la valeur du secret
 
 
 def ligne_json(document: Document) -> str:
@@ -36,6 +42,7 @@ def ingerer(
     racine: str = "corpus",
     sortie: str = "donnees/documents.jsonl",
     journal: str = "donnees/ingestion.log",
+    effacements: str = REGISTRE,
 ) -> Bilan:
     # 1. Charger chaque fichier. Une erreur est notée, et on passe au fichier suivant
     charges: list[Document] = []
@@ -49,8 +56,36 @@ def ingerer(
                 message = f"{fichier} : {message}"
             erreurs.append(Erreur(fichier, message))
 
+    # 1 bis. Les secrets d'abord, dans tous les documents : caviardés avant le découpage, et signalés (à révoquer)
+    secrets: list[dict] = []
+    for doc in charges:
+        titre, regles_titre = caviarder(doc.titre)
+        texte, regles_texte = caviarder(doc.texte)
+        toutes = list(dict.fromkeys([*regles_titre, *regles_texte]))
+        if not toutes:
+            continue
+        doc.titre = doc.metadonnees.titre = titre
+        doc.texte = texte
+        secrets.append({"id": doc.id, "regles": toutes})
+
+    # 1 ter. Mettre en quarantaine les tickets qui contiennent une forme d'injection connue, titre compris.
+    # Le journal garde l'identifiant et les règles, jamais le texte : le recopier donnerait un nouveau lecteur à la consigne
+    quarantaine: list[dict] = []
+    registre = {e["id"] for e in lire_effacements(effacements)}
+    effaces: list[str] = []
+    admis: list[Document] = []
+    for doc in charges:
+        if doc.id in registre:
+            effaces.append(doc.id)
+            continue
+        regles = reperer(f"{doc.titre}\n{doc.texte}") if doc.metadonnees.type == "ticket" else []
+        if regles:
+            quarantaine.append({"id": doc.id, "regles": regles})
+        else:
+            admis.append(doc)
+
     # 2. Dédoublonner. Deux textes différents ne peuvent pas porter le même identifiant : c'est lui que Rhéa cite
-    uniques, doublons = dedoublonner(charges)
+    uniques, doublons = dedoublonner(admis)
     documents: list[Document] = []
     for doc in uniques:
         autre = next((d for d in documents if d.id == doc.id), None)
@@ -87,6 +122,12 @@ def ingerer(
             f"{date} ERREUR {erreur.message.replace(chr(10), ' ')}"
             for erreur in erreurs
         ),
+        *(
+            f"{date} QUARANTAINE {q['id']} ({', '.join(q['regles'])})"
+            for q in quarantaine
+        ),
+        *(f"{date} EFFACÉ {id_} (registre des effacements)" for id_ in effaces),
+        *(f"{date} SECRET {s['id']} ({', '.join(s['regles'])}) caviardé, à révoquer" for s in secrets),
     ]
     Path(journal).parent.mkdir(parents=True, exist_ok=True)
     with open(journal, "a", encoding="utf-8") as fichier_journal:
@@ -99,6 +140,9 @@ def ingerer(
         nouveaux=nouveaux,
         modifies=modifies,
         supprimes=supprimes,
+        quarantaine=quarantaine,
+        effaces=effaces,
+        secrets=secrets,
     )
 
 

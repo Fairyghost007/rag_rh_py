@@ -48,7 +48,7 @@ systeme = lire_prompt_systeme()
 connexion = connecter()
 base = BasePostgres(connexion)
 try:
-    resultats = trouver_passages(base, question, args.k, args.date)
+    resultats = trouver_passages(base, question, args.k, "salarie", args.date)
 finally:
     connexion.close()
 prompt = assembler(

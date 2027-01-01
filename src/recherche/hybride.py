@@ -11,12 +11,11 @@ def chercher_hybride(
     mots_cles: str,
     vecteur: list[float],
     k: int,
-    filtres: Filtres | None = None,
+    filtres: Filtres,
     *,
     candidats: int = 50,
     poids: tuple[float, float] = (1, 1),
 ) -> list[dict]:
-    filtres = filtres or Filtres()
     vectoriels = chercher(base, vecteur, candidats, filtres)
     lexicaux = chercher_plein_texte(base, mots_cles, candidats, filtres)
     ordre = fusionner(

@@ -11,6 +11,7 @@ from src.db import BasePostgres, connecter
 from src.decoupage.contexte import texte_a_vectoriser
 from src.decoupage.corpus import lire_chunks, lire_documents
 from src.embeddings.fournisseurs import nom_du_modele, vectoriser
+from src.recherche.droits import proteger_chunks
 from src.stockage.chunks import date_de_fin, empreintes, inserer_par_lots, ligne, metadonnees
 from src.stockage.incremental import Empreintes, Voulu, mettre_a_jour, planifier, supprimer
 from src.stockage.schema import Indexation, ajouter_plein_texte, basculer, creer_index, creer_table, ecrire_indexation, lire_indexation
@@ -114,6 +115,7 @@ try:
             ajouter_plein_texte(base, table)  # la colonne tsv et son index GIN pour la recherche plein texte
             basculer(base)
             ecrire_indexation(base, Indexation(modele, dimension, stockage))
+    proteger_chunks(base)  # la sécurité par ligne, reposée sur la table après la transaction
     duree = f"{time.perf_counter() - debut:.1f}".replace(".", ",")
     print(
         f"Base à jour en {duree} s"

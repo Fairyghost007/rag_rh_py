@@ -14,6 +14,7 @@ from src.generation.prompt import BUDGET_PASSAGES, PASSAGES_DEMANDES
 from src.generation.systeme import lire_prompt_systeme
 from src.llm import creer_llm
 from src.recherche.conversation import condenser
+from src.recherche.droits import profil_du_salarie
 from src.recherche.passages import Outils, aujourdhui, outils_par_defaut, trouver_passages
 
 PORT = int(os.environ.get("PORT", "3000"))
@@ -30,13 +31,15 @@ llm_condensation = creer_llm() if outils.llm is None else outils.llm
 
 app = creer_serveur(
     Dependances(
-        chercher=lambda question, date: trouver_passages(base, question, PASSAGES_DEMANDES, date, outils=outils),
+        chercher=lambda question, date, profil: trouver_passages(base, question, PASSAGES_DEMANDES, profil, date, outils=outils),
         generer=creer_generateur_en_flux(),
         systeme=systeme,
         budget=BUDGET_PASSAGES,
         date=aujourdhui,
+        profil="salarie",
         condenser=lambda question, historique: condenser(question, historique, llm_condensation),
-    )
+    ),
+    profil=lambda matricule: profil_du_salarie(base, matricule),
 )
 # 127.0.0.1 : le serveur ne répond qu'à cette machine, pas au reste du réseau
 print(f"Rhéa écoute sur http://localhost:{PORT} (prompt v{systeme.version} {systeme.empreinte})")

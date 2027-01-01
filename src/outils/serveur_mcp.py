@@ -17,8 +17,8 @@ print = lambda *a, **kw: sys.stderr.write(" ".join(map(str, a)) + "\n")  # noqa:
 # Les outils de lecture qui ne dépendent d'aucun salarié : la recherche, le calcul d'indemnité
 connexion = connecter()
 base = BasePostgres(connexion)
-outils = [chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date)), calculer_indemnite_km()]
-serveur = creer_serveur_mcp(outils, lambda: {"date": aujourdhui()})
+outils = [chercher_documents(lambda requete, date, profil: trouver_passages(base, requete, PASSAGES_DEMANDES, profil, date)), calculer_indemnite_km()]
+serveur = creer_serveur_mcp(outils, lambda: {"date": aujourdhui(), "profil": "salarie"})
 print("Rhéa écoute en MCP sur stdio (outils : chercher_documents, calculer_indemnite_km)")
 try:
     asyncio.run(servir_stdio(serveur))

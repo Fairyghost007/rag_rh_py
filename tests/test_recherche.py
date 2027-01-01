@@ -67,7 +67,7 @@ class TestRecherche(unittest.TestCase):
         return EXEMPLES["questions"][texte]
 
     def test_les_chunks_les_plus_proches_arrivent_du_plus_proche_au_moins_proche(self):
-        resultats = chercher(self.base, self.question(TELETRAVAIL), 3)
+        resultats = chercher(self.base, self.question(TELETRAVAIL), 3, Filtres(acces=["tous"]))
         # des passages sur le nombre de jours de télétravail : la FAQ, le guide, l'article 4 de l'accord ou de l'avenant.
         # Leurs scores sont proches : on ne fige pas leur ordre exact, qui peut changer d'un enregistrement à l'autre
         attendus = ["FAQ-RH#2", "POL-TTG-01#3", "POL-TT-01#8", "POL-TT-02#10"]
@@ -77,34 +77,34 @@ class TestRecherche(unittest.TestCase):
         self.assertGreaterEqual(resultats[1]["score"], resultats[2]["score"])
 
     def test_en_octobre_2026_l_accord_de_2023_remplace_ne_sort_plus(self):
-        resultats = chercher(self.base, self.question(TELETRAVAIL), 5, Filtres(en_vigueur_le="2026-10-01"))
+        resultats = chercher(self.base, self.question(TELETRAVAIL), 5, Filtres(acces=["tous"], en_vigueur_le="2026-10-01"))
         self.assertIn("POL-TT-02#10", ids(resultats))
         self.assertNotIn("POL-TT-01#8", ids(resultats))
 
     def test_en_janvier_2026_c_est_l_accord_de_2023_qui_s_appliquait(self):
-        resultats = chercher(self.base, self.question(TELETRAVAIL), 3, Filtres(en_vigueur_le="2026-01-15"))
+        resultats = chercher(self.base, self.question(TELETRAVAIL), 3, Filtres(acces=["tous"], en_vigueur_le="2026-01-15"))
         self.assertEqual(resultats[0]["id"], "POL-TT-01#8")
         self.assertNotIn("POL-TT-02#10", ids(resultats))
 
     def test_le_jour_meme_ou_l_avenant_entre_en_vigueur_c_est_lui_qui_s_applique(self):
         resultats = chercher(
-            self.base, self.question(TELETRAVAIL), 5, Filtres(types=["accord"], en_vigueur_le="2026-03-01")
+            self.base, self.question(TELETRAVAIL), 5, Filtres(acces=["tous"], types=["accord"], en_vigueur_le="2026-03-01")
         )
         self.assertIn("POL-TT-02#10", ids(resultats))
         self.assertNotIn("POL-TT-01#8", ids(resultats))
 
     def test_les_filtres_de_type_et_de_site_s_appliquent_avant_de_garder_les_k_meilleurs(self):
         self.assertEqual(
-            ids(chercher(self.base, self.question(REPAS), 3, Filtres(types=["faq"]))),
+            ids(chercher(self.base, self.question(REPAS), 3, Filtres(acces=["tous"], types=["faq"]))),
             ["FAQ-RH#19", "FAQ-RH#20", "FAQ-RH#21"],
         )
         # trois tickets de Lyon et un de Nantes : à Nantes, il ne reste que le ticket nantais
         self.assertEqual(
-            ids(chercher(self.base, self.question(REPAS), 10, Filtres(types=["ticket"], sites=["nantes"]))),
+            ids(chercher(self.base, self.question(REPAS), 10, Filtres(acces=["tous", "rh"], types=["ticket"], sites=["nantes"]))),
             ["TK-2026-0027#1"],
         )
         self.assertEqual(
-            len(chercher(self.base, self.question(REPAS), 10, Filtres(types=["ticket"], sites=["lyon"]))), 3
+            len(chercher(self.base, self.question(REPAS), 10, Filtres(acces=["tous", "rh"], types=["ticket"], sites=["lyon"]))), 3
         )
 
     def test_index_force_et_filtre_selectif_sans_parcours_iteratif_il_manque_des_resultats(self):
@@ -112,9 +112,9 @@ class TestRecherche(unittest.TestCase):
         self.base.query("SET hnsw.ef_search = 4")  # l'index ne propose que 4 candidats
         try:
             self.base.query("SET hnsw.iterative_scan = off")
-            sans = chercher(self.base, self.question(REPAS), 3, Filtres(langue="en"))
+            sans = chercher(self.base, self.question(REPAS), 3, Filtres(acces=["tous"], langue="en"))
             self.base.query("SET hnsw.iterative_scan = strict_order")
-            avec = chercher(self.base, self.question(REPAS), 3, Filtres(langue="en"))
+            avec = chercher(self.base, self.question(REPAS), 3, Filtres(acces=["tous"], langue="en"))
             self.assertLess(len(sans), 2, f"sans parcours itératif : {len(sans)} résultats")
             self.assertEqual(set(ids(avec)), {"GRP-TRV-01#16", "GRP-TRV-01#2"})  # les deux seuls chunks en anglais
         finally:
@@ -173,7 +173,7 @@ class TestRecherche(unittest.TestCase):
             mettre_a_jour(self.base, v.id, metadonnees(v.document, v.date_fin), v.empreinte_meta)
         supprimer(self.base, plan.a_supprimer)
         resultats = chercher(
-            self.base, self.question(TELETRAVAIL), 3, Filtres(types=["accord"], en_vigueur_le="2026-10-01")
+            self.base, self.question(TELETRAVAIL), 3, Filtres(acces=["tous"], types=["accord"], en_vigueur_le="2026-10-01")
         )
         self.assertEqual(ids(resultats), ["POL-TT-01#8"])
 

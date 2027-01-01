@@ -6,6 +6,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from src.ingestion.injection import retirer_invisibles
 from src.ingestion.metadonnees import Metadonnees
 
 
@@ -35,6 +36,7 @@ class Doublon:
 
 # Un même texte doit toujours s'écrire avec les mêmes caractères
 def normaliser(texte: str) -> str:
+    texte = retirer_invisibles(texte)
     texte = unicodedata.normalize("NFC", texte)  # « é » : un seul caractère, jamais « e » suivi d'un accent
     texte = texte.replace("\u00a0", " ").replace("\u202f", " ")  # espaces insécables
     texte = re.sub(r"\r\n?", "\n", texte)  # fins de ligne Windows

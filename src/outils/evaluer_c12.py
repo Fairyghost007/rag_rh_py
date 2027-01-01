@@ -37,7 +37,7 @@ llm_simple = creer_llm()
 agent = {
     "llm": creer_llm_agent(),
     "outils": [
-        chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date)),
+        chercher_documents(lambda requete, date, profil: trouver_passages(base, requete, PASSAGES_DEMANDES, profil, date)),
         consulter_solde(base),
         consulter_profil(base),
         consulter_organigramme(base),
@@ -62,7 +62,7 @@ try:
         reponse = ""
         # Avec un salarié connecté, sa fiche de l'organigramme d'office, comme dans python -m src.outils.agent
         office = [AppelOutil("organigramme-d-office", "consulter_organigramme", {"personne": None})] if q.get("matricule") else []
-        contexte = {"date": args.date, "matricule": q.get("matricule")}
+        contexte = {"date": args.date, "matricule": q.get("matricule"), "profil": "salarie"}
         for etape in agir(q["question"], {**agent, "appelsDOffice": office}, contexte):
             if etape.type == "appel":
                 outils.append(etape.appel.nom)

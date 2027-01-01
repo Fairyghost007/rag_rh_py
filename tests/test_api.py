@@ -25,13 +25,14 @@ faq = {
 usage = Usage(900, 0, 12)
 llm = lambda *morceaux: (lambda prompt: iter(morceaux))  # noqa: E731
 dependances = lambda generer, score=0.888, budget=1500: Dependances(  # noqa: E731
-    chercher=lambda question, date: [{**faq, "score": score}],
+    chercher=lambda question, date, profil: [{**faq, "score": score}],
     generer=generer,
     systeme=PromptSysteme("1", "Tu es Rhéa.", "abcd1234"),
     budget=budget,
     date=lambda: "2026-10-05",
+    profil="salarie",
 )
-ENTETES_JSON = {"Content-Type": "application/json"}
+ENTETES_JSON = {"Content-Type": "application/json", "X-Matricule": "K0101"}
 
 
 class TestApi(unittest.TestCase):
@@ -83,7 +84,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual([s["numero"] for s in sources], [1])
 
     def test_le_serveur_repond_en_flux_refuse_une_question_vide_et_sert_la_page_de_chat(self):
-        client = TestClient(creer_serveur(dependances(llm(MorceauTexte("Trois jours [1]."), MorceauFin(usage)))))
+        client = TestClient(creer_serveur(dependances(llm(MorceauTexte("Trois jours [1]."), MorceauFin(usage))), profil=lambda m: "salarie"))
         reponse = client.post("/ask", headers=ENTETES_JSON, json={"question": "Combien de jours ?"})
         self.assertEqual(reponse.status_code, 200)
         self.assertEqual(reponse.headers["content-type"], "text/event-stream; charset=utf-8")
@@ -97,8 +98,8 @@ class TestApi(unittest.TestCase):
         self.assertIn("<title>Rhéa", client.get("/").text)
 
     def test_le_serveur_refuse_un_corps_non_json_415_et_un_corps_trop_gros_413(self):
-        client = TestClient(creer_serveur(dependances(llm(MorceauFin(usage)))))
-        self.assertEqual(client.post("/ask", content=json.dumps({"question": "Combien ?"})).status_code, 415)
+        client = TestClient(creer_serveur(dependances(llm(MorceauFin(usage))), profil=lambda m: "salarie"))
+        self.assertEqual(client.post("/ask", headers={"X-Matricule": "K0101"}, content=json.dumps({"question": "Combien ?"})).status_code, 415)
         self.assertEqual(
             client.post("/ask", headers=ENTETES_JSON, content=json.dumps({"question": "a" * 70000})).status_code,
             413,
@@ -111,7 +112,7 @@ class TestApi(unittest.TestCase):
         import io
         import contextlib
 
-        client = TestClient(creer_serveur(dependances(en_panne)))
+        client = TestClient(creer_serveur(dependances(en_panne), profil=lambda m: "salarie"))
         sortie = io.StringIO()
         with contextlib.redirect_stderr(sortie):
             reponse = client.post("/ask", headers=ENTETES_JSON, json={"question": "Combien ?"})

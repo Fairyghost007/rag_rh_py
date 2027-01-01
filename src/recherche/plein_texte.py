@@ -10,8 +10,7 @@ B = 0.75
 
 
 # La requête SQL et ses valeurs. La question est le premier paramètre, les filtres suivent
-def requete_plein_texte(question: str, k: int, filtres: Filtres | None = None) -> tuple[str, list]:
-    filtres = filtres or Filtres()
+def requete_plein_texte(question: str, k: int, filtres: Filtres) -> tuple[str, list]:
     valeurs: list = [question]
     where = " AND ".join(["c.tsv @@ r.mots", *conditions(filtres, valeurs)])
     sql = f"""
@@ -44,6 +43,6 @@ def requete_plein_texte(question: str, k: int, filtres: Filtres | None = None) -
     return sql, [question, question, *valeurs[1:]]
 
 
-def chercher_plein_texte(base: Base, question: str, k: int = 5, filtres: Filtres | None = None) -> list[dict]:
+def chercher_plein_texte(base: Base, question: str, k: int, filtres: Filtres) -> list[dict]:
     sql, valeurs = requete_plein_texte(question, k, filtres)
     return base.query(sql, valeurs)

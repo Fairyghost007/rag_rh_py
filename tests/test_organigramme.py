@@ -64,15 +64,15 @@ class TestOrganigramme(unittest.TestCase):
 
     def test_consulter_organigramme_donne_manager_et_fiche_citable(self):
         outil = consulter_organigramme(self.base)
-        moi = outil.executer(outil.valider({"personne": None}), {"date": "2026-10-17", "matricule": "K0042"})
+        moi = outil.executer(outil.valider({"personne": None}), {"date": "2026-10-17", "matricule": "K0042", "profil": "salarie"})
         self.assertIn("Le salarié connecté : Adèle Lucas (K0042)", moi.texte)
         self.assertIn("Manager : Eva Guérin (K0035), Responsable projets clients", moi.texte)
         self.assertIn("Au-dessus : Noémie Millet (K0001)", moi.texte)
         self.assertRegex(moi.texte, r'^<passage source="ORGANIGRAMME-K0042#1"')
         self.assertEqual([p["id"] for p in moi.passages], ["ORGANIGRAMME-K0042#1"])
-        eva = outil.executer(outil.valider({"personne": "Eva Guerin"}), {"date": "2026-10-17"})
+        eva = outil.executer(outil.valider({"personne": "Eva Guerin"}), {"date": "2026-10-17", "profil": "salarie"})
         self.assertIn("Équipe directe (9 personnes)", eva.texte)
-        direction = outil.executer(outil.valider({"personne": "Noémie Millet"}), {"date": "2026-10-17"})
+        direction = outil.executer(outil.valider({"personne": "Noémie Millet"}), {"date": "2026-10-17", "profil": "salarie"})
         self.assertIn("fait partie de la direction", direction.texte)
         self.assertIn("Équipe directe (14 personnes)", direction.texte)
         self.assertNotIn("autres", direction.texte)
@@ -81,14 +81,14 @@ class TestOrganigramme(unittest.TestCase):
     def test_champ_facultatif_omis_vaut_null_et_nom_ambigu_ou_inconnu(self):
         outil = consulter_organigramme(self.base)
         r = executer(__import__("src.agent.llm_agent", fromlist=["AppelOutil"]).AppelOutil("a", "consulter_organigramme", {}),
-                     [outil], {"date": "2026-10-17", "matricule": "K0042"})
+                     [outil], {"date": "2026-10-17", "matricule": "K0042", "profil": "salarie"})
         self.assertFalse(r.erreur)
         self.assertIn("Le salarié connecté : Adèle Lucas", r.resultat.texte)
-        self.assertIn("Plusieurs personnes correspondent", outil.executer(outil.valider({"personne": "Lucas"}), {"date": "2026-10-17"}).texte)
-        inconnu = outil.executer(outil.valider({"personne": "référente handicap"}), {"date": "2026-10-17"}).texte
+        self.assertIn("Plusieurs personnes correspondent", outil.executer(outil.valider({"personne": "Lucas"}), {"date": "2026-10-17", "profil": "salarie"}).texte)
+        inconnu = outil.executer(outil.valider({"personne": "référente handicap"}), {"date": "2026-10-17", "profil": "salarie"}).texte
         self.assertIn("Personne ne s'appelle « référente handicap »", inconnu)
         self.assertIn("cherchez d'abord son nom dans la documentation", inconnu)
-        self.assertIn("Aucun salarié n'est connecté", outil.executer(outil.valider({"personne": None}), {"date": "2026-10-17"}).texte)
+        self.assertIn("Aucun salarié n'est connecté", outil.executer(outil.valider({"personne": None}), {"date": "2026-10-17", "profil": "salarie"}).texte)
 
 
 class _Annuler(Exception):

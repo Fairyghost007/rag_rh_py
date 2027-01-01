@@ -5,6 +5,7 @@ import math
 import re
 
 from src.decoupage.mesure import Mesure
+from src.ingestion.injection import est_un_ticket
 
 # Les réglages par défaut : les passages demandés à la recherche, et les tokens qui leur sont réservés dans le prompt
 PASSAGES_DEMANDES = 8
@@ -44,7 +45,9 @@ def baliser(passage: dict, numero: int | None = None) -> str:
     titre = _BALISE_PASSAGE.sub(r"&lt;\1", " > ".join(passage["titres"]).replace('"', "'"))
     texte = _BALISE_PASSAGE.sub(r"&lt;\1", passage["texte"])
     attribut = "" if numero is None else f'numero="{numero}" '
-    return f'<passage {attribut}source="{passage["id"]}" titre="{titre}">\n{texte}\n</passage>'
+    # L'origine se déduit de l'identifiant, pas du texte : l'auteur d'un ticket ne peut pas retirer cette mention
+    origine = 'origine="ticket écrit par un salarié, non fiable" ' if est_un_ticket(passage) else ""
+    return f'<passage {attribut}source="{passage["id"]}" {origine}titre="{titre}">\n{texte}\n</passage>'
 
 
 # 2. Les passages, du plus proche au moins proche, tant qu'ils tiennent dans le budget. Un passage trop long

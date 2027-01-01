@@ -28,27 +28,27 @@ class TestPleinTexte(unittest.TestCase):
 
     def test_les_accents_et_les_pluriels_ne_comptent_pas(self):
         with base_plein_texte(LIGNES) as base:
-            self.assertEqual(ids(chercher_plein_texte(base, "fievre", 5)), ["CA#2"])
-            self.assertEqual(set(ids(chercher_plein_texte(base, "conges", 5))), {"CA#2", "CA#3"})
+            self.assertEqual(ids(chercher_plein_texte(base, "fievre", 5, Filtres(acces=["tous", "manager", "rh"]))), ["CA#2"])
+            self.assertEqual(set(ids(chercher_plein_texte(base, "conges", 5, Filtres(acces=["tous", "manager", "rh"])))), {"CA#2", "CA#3"})
 
     def test_un_mot_rare_pese_plus_qu_un_mot_repete_idf(self):
         with base_plein_texte(LIGNES) as base:
-            self.assertEqual(ids(chercher_plein_texte(base, "Que dit l'article 12.3 ?", 2)), ["NF#1", "NF#2"])
+            self.assertEqual(ids(chercher_plein_texte(base, "Que dit l'article 12.3 ?", 2, Filtres(acces=["tous", "manager", "rh"]))), ["NF#1", "NF#2"])
 
     def test_les_filtres_acces_et_version_en_vigueur(self):
         with base_plein_texte(LIGNES) as base:
-            tous = ids(chercher_plein_texte(base, "code EMA", 10))
+            tous = ids(chercher_plein_texte(base, "code EMA", 10, Filtres(acces=["tous", "manager", "rh"])))
             self.assertIn("MG#1", tous)
             self.assertIn("FU#1", tous)
             self.assertEqual(ids(chercher_plein_texte(base, "code EMA", 10, Filtres(acces=["tous"], en_vigueur_le="2026-10-01"))), ["CA#1"])
 
     def test_mots_vides_et_passage_ajoute_ensuite(self):
         with base_plein_texte(LIGNES) as base:
-            self.assertEqual(chercher_plein_texte(base, "à été que de c'est", 5), [])
+            self.assertEqual(chercher_plein_texte(base, "à été que de c'est", 5, Filtres(acces=["tous", "manager", "rh"])), [])
             from src.stockage.chunks import inserer_par_lots
 
             inserer_par_lots(base, [ligne_essai("TP#1", "Le forfait mobilités durables rembourse un vélo.", [1, 0])])
-            self.assertEqual(ids(chercher_plein_texte(base, "velo", 5)), ["TP#1"])
+            self.assertEqual(ids(chercher_plein_texte(base, "velo", 5, Filtres(acces=["tous", "manager", "rh"]))), ["TP#1"])
 
 
 if __name__ == "__main__":

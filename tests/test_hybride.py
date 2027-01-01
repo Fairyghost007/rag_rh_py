@@ -3,6 +3,7 @@
 import unittest
 
 from src.recherche.hybride import chercher_hybride
+from src.recherche.vectorielle import Filtres
 from tests.base_essai import base_plein_texte, ligne_essai
 
 LIGNES = [
@@ -15,13 +16,13 @@ LIGNES = [
 class TestHybride(unittest.TestCase):
     def test_un_passage_trouve_par_le_seul_plein_texte_entre_dans_la_fusion_avec_sa_cosinus(self):
         with base_plein_texte(LIGNES) as base:
-            resultats = chercher_hybride(base, "code EMA", [1, 0], 3, candidats=2, poids=(1, 1))
+            resultats = chercher_hybride(base, "code EMA", [1, 0], 3, Filtres(acces=["tous"]), candidats=2, poids=(1, 1))
             self.assertEqual([r["id"] for r in resultats], ["CA#1", "EM#1", "TT#1"])
             self.assertEqual([round(r["score"], 3) for r in resultats], [1, 0, 0.8])
 
     def test_le_poids_change_l_ordre_pas_les_scores(self):
         with base_plein_texte(LIGNES) as base:
-            resultats = chercher_hybride(base, "code EMA", [1, 0], 3, candidats=2, poids=(1, 0.5))
+            resultats = chercher_hybride(base, "code EMA", [1, 0], 3, Filtres(acces=["tous"]), candidats=2, poids=(1, 0.5))
             self.assertEqual([r["id"] for r in resultats], ["CA#1", "TT#1", "EM#1"])
 
 

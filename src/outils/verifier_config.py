@@ -8,6 +8,7 @@ from groq import Groq
 
 from src.config import config
 from src.embeddings.fournisseurs import vectoriser
+from src.rgpd.localisation import destinations
 
 
 def verifier(nom, test) -> bool:
@@ -59,8 +60,13 @@ print(f"Génération : {config.LLM_PROVIDER}, modèle {config.LLM_MODEL}")
 print(f"Embeddings : {config.EMBEDDING_PROVIDER}, modèle {config.EMBEDDING_MODEL}")
 print(
     f"Clés       : Groq {presence(config.GROQ_API_KEY)}, "
-    f"Jina {presence(config.JINA_API_KEY)}, Voyage {presence(config.VOYAGE_API_KEY)}\n"
+    f"Jina {presence(config.JINA_API_KEY)}, Gemini {presence(config.GEMINI_API_KEY)}, Voyage {presence(config.VOYAGE_API_KEY)}\n"
 )
+
+print("Où partent les données :")
+for d in destinations(config):
+    print(f" {'ici ' if d['locale'] else 'DEHORS'} {d['brique']} : {d['ou']}")
+print("")
 
 # Toutes les vérifications s'exécutent, même si la première échoue
 resultats = [

@@ -41,7 +41,7 @@ questions_hors_corpus = [
 # Le score du meilleur passage pour chaque question, du plus haut au plus bas
 def meilleurs_scores(base, questions: list[str]) -> list[dict]:
     scores = [
-        {"question": question, "score": (trouver_passages(base, question, 1) or [{"score": 0}])[0]["score"]}
+        {"question": question, "score": (trouver_passages(base, question, 1, "salarie") or [{"score": 0}])[0]["score"]}
         for question in questions
     ]
     return sorted(scores, key=lambda s: s["score"], reverse=True)

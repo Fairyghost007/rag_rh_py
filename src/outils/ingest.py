@@ -24,6 +24,12 @@ print(
 )
 for source in bilan.doublons:
     print(f"  Doublon écarté : {source}")
+for q in bilan.quarantaine:
+    print(f" En quarantaine : {q['id']} ({', '.join(q['regles'])})")
+for id_ in bilan.effaces:
+    print(f" Effacé : {id_}, écarté par le registre des effacements")
+for s in bilan.secrets:
+    print(f" Secret caviardé : {s['id']} ({', '.join(s['regles'])}), à révoquer auprès de son service")
 
 # Une erreur n'arrête pas l'ingestion, mais elle se voit : message, journal et code de sortie
 for erreur in bilan.erreurs:

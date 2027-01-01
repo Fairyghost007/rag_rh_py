@@ -96,10 +96,10 @@ class TestSql(unittest.TestCase):
     def test_interroger_soldes_donne_le_perimetre_sans_salarie_connecte(self):
         outil = interroger_soldes(self.base, faux_llm(["```sql\nSELECT count(*) AS salaries FROM soldes_visibles WHERE cp_reliquat > 20\n```"]))
         r = outil.executer(outil.valider({"question": "Combien de salariés ont plus de 20 jours de reliquat ?"}),
-                           {"date": "2026-10-17", "matricule": "K0042"})
+                           {"date": "2026-10-17", "matricule": "K0042", "profil": "salarie"})
         self.assertIn("Périmètre : le salarié connecté ne voit que ses propres soldes", r.texte)
         self.assertIn("salaries : 0", r.texte)
-        anonyme = outil.executer(outil.valider({"question": "Combien de salariés ?"}), {"date": "2026-10-17"})
+        anonyme = outil.executer(outil.valider({"question": "Combien de salariés ?"}), {"date": "2026-10-17", "profil": "salarie"})
         self.assertIn("Aucun salarié n'est connecté", anonyme.texte)
 
     def test_extraire_sql_et_en_texte(self):

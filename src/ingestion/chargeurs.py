@@ -16,6 +16,7 @@ from src.ingestion.metadonnees import (
     valider,
 )
 from src.ingestion.pdf import pdf_vers_markdown
+from src.rgpd.minimisation import lire_annuaire, masquer
 from src.ingestion.tickets import charger_tickets, texte_du_ticket
 
 # Les dossiers du corpus à indexer. Les soldes de congés, en SQL, ne sont pas du texte à indexer. Dans scans,
@@ -45,7 +46,7 @@ def document(source: str, markdown: str, brutes: object) -> Document:
     return Document(
         id=metadonnees.id,
         source=source,
-        titre=metadonnees.titre,
+        titre=normaliser(metadonnees.titre),
         texte=normaliser(markdown),
         metadonnees=metadonnees,
     )
@@ -69,10 +70,12 @@ def charger(chemin: str) -> list[Document]:
     if extension == ".json":
         # Un fichier de tickets : un document par ticket clos qui a une réponse
         tickets = [t for t in charger_tickets(chemin) if t["statut"] == "clos" and t["reponse"]]
+        noms = lire_annuaire(str(Path(chemin).parent.parent / "soldes" / "soldes.sql"))
         resultat = []
         for ticket in tickets:
-            texte = normaliser(texte_du_ticket(ticket))  # les données personnelles se cherchent dans le texte normalisé
+            texte = masquer(normaliser(texte_du_ticket(ticket)), noms)[0]  # minimisation avant le découpage
             source = f"{chemin}#{ticket['id']}"
-            resultat.append(document(source, texte, metadonnees_du_ticket(ticket, texte)))
+            brut = metadonnees_du_ticket(ticket, texte)
+            resultat.append(document(source, texte, {**brut, "titre": masquer(brut["titre"], noms)[0]}))
         return resultat
     raise ValueError(f"{chemin} : format non pris en charge")

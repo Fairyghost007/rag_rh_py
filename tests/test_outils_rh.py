@@ -8,7 +8,7 @@ from src.rh.bareme import indemnite
 from src.rh.donnees import mois_revolus
 from tests.base_essai import base_soldes
 
-contexte = {"date": "2026-10-13"}
+contexte = {"date": "2026-10-13", "profil": "salarie"}
 
 
 class TestOutilsRh(unittest.TestCase):

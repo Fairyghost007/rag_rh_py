@@ -14,11 +14,12 @@ from src.recherche.conversation import Echange
 class Dependances:
     def __init__(
         self,
-        chercher: Callable[[str, str], list[dict]],
+        chercher: Callable[[str, str, str], list[dict]],
         generer: Callable[[PromptAugmente], Iterator],
         systeme: PromptSysteme,
         budget: int,
         date: Callable[[], str],
+        profil: str,
         condenser: Callable[[str, list[Echange]], str] | None = None,
     ):
         self.chercher = chercher
@@ -26,6 +27,7 @@ class Dependances:
         self.systeme = systeme
         self.budget = budget
         self.date = date
+        self.profil = profil
         self.condenser = condenser
 
 
@@ -39,7 +41,7 @@ def repondre_en_flux(posee: str, dependances: Dependances, historique: list[Echa
     if question != posee:
         yield {"nom": "question", "donnees": {"question": question}}
     # 1. Avant le LLM qui rédige : une question trop loin de tous les passages n'obtient pas de réponse rédigée
-    resultats = dependances.chercher(question, date)
+    resultats = dependances.chercher(question, date, dependances.profil)
     prompt = assembler(
         question, resultats, systeme=systeme.texte, budget=budget, mesure=estimer_tokens, date=date
     )

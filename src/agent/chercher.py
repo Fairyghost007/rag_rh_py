@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from src.agent.outil import ResultatOutil, definir_outil
 from src.generation.abstention import SEUIL, hors_corpus, meilleur_score
 from src.generation.prompt import BUDGET_PASSAGES, baliser, choisir, estimer_tokens
+from src.ingestion.injection import est_un_ticket
 
 Chercher = callable
 
@@ -21,7 +22,7 @@ class ParamsChercher(BaseModel):
 
 def chercher_documents(chercher):
     def executer(args, contexte):
-        resultats = chercher(args.requete, contexte["date"])
+        resultats = chercher(args.requete, contexte["date"], contexte["profil"])
         if hors_corpus(resultats):
             meilleur = meilleur_score(resultats)
             texte = (
@@ -30,7 +31,7 @@ def chercher_documents(chercher):
             )
             return ResultatOutil(texte, [])
         passages = choisir(resultats, BUDGET_PASSAGES, estimer_tokens)["passages"]
-        return ResultatOutil("\n\n".join(baliser(p) for p in passages), passages)
+        return ResultatOutil("\n\n".join(baliser(p) for p in passages), passages, nonFiable=any(est_un_ticket(p) for p in passages))
 
     return definir_outil(
         "chercher_documents",

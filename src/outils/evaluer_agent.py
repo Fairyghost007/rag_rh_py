@@ -41,7 +41,7 @@ base = BasePostgres(connexion)
 recherches = (
     outils_fichiers(DOSSIER_TEXTES)
     if sur_fichiers
-    else [chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date))]
+    else [chercher_documents(lambda requete, date, profil: trouver_passages(base, requete, PASSAGES_DEMANDES, profil, date))]
 )
 outils = [*recherches, consulter_solde(base), consulter_profil(base), consulter_organigramme(base), interroger_soldes(base, llm_simple), calculer_indemnite_km(), ouvrir_ticket(base)]
 llm_simple = creer_llm()
@@ -67,7 +67,7 @@ try:
             "succesDocument": None, "cites": [], "inventees": [], "tokens": 0, "secondes": 0, "reponse": "",
         }
         historique = q.get("historique", []) if q["categorie"] == "couverte" else []
-        for etape in agir(q["question"], agent, {"date": q.get("date") or args.date}, historique):
+        for etape in agir(q["question"], agent, {"date": q.get("date") or args.date, "profil": "salarie"}, historique):
             if etape.type == "appel":
                 trace["appels"].append({"id": etape.appel.id, "nom": etape.appel.nom, "arguments": etape.appel.arguments})
             elif etape.type == "resultat":

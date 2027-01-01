@@ -89,7 +89,7 @@ class RetrieverRhea(BaseRetriever):
     date: str = "2026-01-01"
 
     def _get_relevant_documents(self, question: str, **kwargs) -> list[Document]:
-        return [vers_document(r) for r in trouver_passages(self.base, question, self.k, self.date)]
+        return [vers_document(r) for r in trouver_passages(self.base, question, self.k, "salarie", self.date)]
 
 
 def vers_document(r: dict) -> Document:

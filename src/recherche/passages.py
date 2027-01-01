@@ -12,6 +12,7 @@ from src.recherche.plein_texte import chercher_plein_texte
 from src.recherche.reglages import reglages_par_defaut
 from src.recherche.rerank import par_le_llm, reclasser
 from src.recherche.transformations import transformer
+from src.recherche.droits import NIVEAUX, base_pour
 from src.recherche.vectorielle import Filtres, chercher, similarites, vecteurs
 from src.recherche.vocabulaire import enrichir
 from src.stockage.base import Base
@@ -67,12 +68,14 @@ def trouver_passages(
     base: Base,
     question: str,
     k: int,
+    profil: str,
     jour: str | None = None,
     reglages: dict | None = None,
     outils: Outils | None = None,
     profondeur: int | None = None,
 ) -> list[dict]:
     reglages = reglages or reglages_par_defaut()
+    base = base_pour(base, profil)
     outils = outils or outils_par_defaut()
     profondeur = profondeur if profondeur is not None else k
     jour = jour or aujourdhui()
@@ -86,7 +89,7 @@ def trouver_passages(
         )
     # 1. Les filtres : acces (Rhéa ne lit ni les documents réservés aux managers ni les tickets) ; la date du jour,
     # sauf si la question en précise une autre
-    filtres = Filtres(en_vigueur_le=jour, acces=["tous"])
+    filtres = Filtres(en_vigueur_le=jour, acces=list(NIVEAUX[profil]))
     extraits = (
         extraire_filtres(question, jour, _llm(outils))
         if reglages["filtresExtraits"] and a_des_indices(question)

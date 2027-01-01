@@ -15,14 +15,14 @@ faq = {"id": "FAQ-RH#2", "document": "FAQ-RH", "titres": ["FAQ RH de Kalyo", "T�
 appels = []
 
 
-def chercher(requete, date):
+def chercher(requete, date, profil):
     appels.append(requete)
     return [faq]
 
 
 class TestMcp(unittest.TestCase):
     def test_tools_list_donne_le_schema_et_les_annotations(self):
-        serveur = creer_serveur_mcp([chercher_documents(chercher)], lambda: {"date": "2026-10-13"})
+        serveur = creer_serveur_mcp([chercher_documents(chercher)], lambda: {"date": "2026-10-13", "profil": "salarie"})
         resultat = asyncio.run(serveur._request_handlers["tools/list"].handler(None, None))
         self.assertEqual([t.name for t in resultat.tools], ["chercher_documents"])
         self.assertEqual(resultat.tools[0].input_schema["required"], ["requete"])
@@ -30,7 +30,7 @@ class TestMcp(unittest.TestCase):
         self.assertFalse(resultat.tools[0].annotations.open_world_hint)
 
     def test_tools_call_execute_l_outil_et_refuse_des_arguments_invalides(self):
-        serveur = creer_serveur_mcp([chercher_documents(chercher)], lambda: {"date": "2026-10-13"})
+        serveur = creer_serveur_mcp([chercher_documents(chercher)], lambda: {"date": "2026-10-13", "profil": "salarie"})
         bon = asyncio.run(
             serveur._request_handlers["tools/call"].handler(
                 None, types.CallToolRequestParams(name="chercher_documents", arguments={"requete": "télétravail"})
@@ -48,7 +48,7 @@ class TestMcp(unittest.TestCase):
     def test_un_outil_qui_agit_ne_s_expose_pas(self):
         action = definir_outil("envoyer", "", object, lambda a, c: None, aConfirmer=lambda a: "envoyer")
         with self.assertRaisesRegex(ValueError, "agit"):
-            creer_serveur_mcp([action], lambda: {"date": "2026-10-13"})
+            creer_serveur_mcp([action], lambda: {"date": "2026-10-13", "profil": "salarie"})
 
     def test_protoce_stdio_initialize_et_tools_list(self):
         p = subprocess.Popen(

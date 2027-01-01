@@ -46,7 +46,7 @@ def systeme_maison(base, systeme) -> callable:
         for evenement in repondre_en_flux(
             question,
             Dependances(
-                chercher=lambda q, j: trouver_passages(base, q, PASSAGES_DEMANDES, j, reglages_par_defaut(), outils),
+                chercher=lambda q, j, p: trouver_passages(base, q, PASSAGES_DEMANDES, p, j, reglages_par_defaut(), outils),
                 generer=lambda prompt: (lus.extend(prompt.passages), generer(prompt))[1],
                 systeme=systeme, budget=BUDGET_PASSAGES, date=lambda: date,
                 condenser=lambda q, h: condenser(q, h, llm),

@@ -62,7 +62,7 @@ class TestFrameworks(unittest.TestCase):
         original = fm.creer_llm_agent
         try:
             fm.creer_llm_agent = lambda: faux_llm
-            graphe = fm.agent_mastra([outil], {"date": "2026-10-13"}, "Tu es Rhéa.")
+            graphe = fm.agent_mastra([outil], {"date": "2026-10-13", "profil": "salarie"}, "Tu es Rhéa.")
             etat = graphe.invoke({"messages": [Message("utilisateur", "Combien de jours ?")], "reponse": ""})
             self.assertEqual(etat["reponse"], "Trois jours [FAQ-RH#2].")
             self.assertEqual([m.role for m in etat["messages"][1:]], ["assistant", "outil", "assistant"])

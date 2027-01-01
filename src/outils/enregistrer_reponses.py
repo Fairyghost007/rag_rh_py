@@ -52,7 +52,7 @@ try:
         espion = {"trouves": [], "prompt": None}
 
         def chercher(question, jour_: str, r=reglages):
-            espion["trouves"] = trouver_passages(base, question, args.k, jour_, r, outils)
+            espion["trouves"] = trouver_passages(base, question, args.k, "salarie", jour_, r, outils)
             return espion["trouves"]
 
         def generer_espion(prompt):

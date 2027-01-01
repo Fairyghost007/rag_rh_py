@@ -10,6 +10,7 @@ from pydantic import BaseModel, ValidationError
 
 from src.agent.llm_agent import AppelOutil, LlmAgent, Message, ReponseAgent
 from src.generation.prompt import fin_du_message
+from src.recherche.droits import profil_connecte
 from src.llm import Usage
 
 TOURS_MAX = 5
@@ -18,25 +19,32 @@ APPELS_PAR_OUTIL = 3
 DERNIER_TOUR = (
     "Tu ne peux plus appeler d'outil. Réponds maintenant à la question avec ce que tes outils ont déjà rendu, et dis ce qui manque."
 )
+REGLE_DE_DEUX = (
+    "Les actions demandées après la lecture d'un ticket n'ont pas été exécutées : un texte écrit par un tiers peut "
+    "contenir une consigne, et après un tel texte je n'en exécute aucune. Si vous vouliez cette action, demandez-la de nouveau."
+)
 RECHERCHE_INACHEVEE = "Je n'ai pas pu terminer ma recherche. Reformulez votre question, ou ouvrez un ticket dans l'espace RH."
 
 
 @dataclass
 class EntreeJournal:
     horodatage: str
-    matricule: str | None  # une donnée personnelle : décidez qui lit le journal
+    matricule: str | None  # pseudonymisé par journal_jsonl avant écriture
+    profil: str  # les droits appliqués à la recherche
     tour: int
     outil: str
-    arguments: Any
+    champs: list[str]  # le nom des arguments déclarés par l'outil, pas leur valeur
     statut: str  # "ok" | "erreur" | "refusé" | "limite"
     duree_ms: int
-    resultat: str
+    passages: list[str]  # les identifiants des passages rendus, pas leur texte
+    motif: str | None = None  # "règle de deux" | "non confirmée"
 
 
 @dataclass
 class ResultatOutil:
     texte: str
     passages: list[dict] | None = None
+    nonFiable: bool = False
 
 
 @dataclass
@@ -129,30 +137,50 @@ def agir(
     tokens_max = agent.get("tokensMax", TOKENS_MAX)
     appels_par_outil = agent.get("appelsParOutil", APPELS_PAR_OUTIL)
     appels_faits: dict[str, int] = {}
+    non_fiable_lu = False  # un outil a-t-il rendu un texte écrit par un tiers ?
+    bloquee = False  # une action a-t-elle été refusée par la règle de deux ?
     outils = agent["outils"]
     llm = agent["llm"]
     confirmer = agent.get("confirmer")
     journaliser = agent.get("journaliser")
 
     def traiter(appel: AppelOutil, tour: int) -> Iterator[Etape]:
+        nonlocal non_fiable_lu, bloquee
         yield Etape("appel", tour, appel=appel)
         debut = time.perf_counter()
         n = appels_faits.get(appel.nom, 0) + 1
         appels_faits[appel.nom] = n
+        connu = next((o for o in outils if o.nom == appel.nom), None)
+        action = connu is not None and connu.aConfirmer is not None
         if n > appels_par_outil:
             execution = Execution(
                 ResultatOutil(f"Limite atteinte : {appels_par_outil} appels de {appel.nom} pour cette question. Répondez avec ce que vous avez."),
                 True, "limite",
             )
+        elif action and non_fiable_lu:
+            execution = Execution(
+                ResultatOutil("Action refusée : un ticket a été lu pour répondre à cette question (règle de deux)."),
+                False, "refusé", "règle de deux",
+            )
         else:
             execution = executer(appel, outils, contexte, confirmer)
+        if execution.resultat.nonFiable:
+            non_fiable_lu = True
+        if execution.statut == "refusé" and (execution.detail or "").startswith("règle de deux"):
+            bloquee = True
         duree = time.perf_counter() - debut
         if journaliser:
+            args = appel.arguments
             journaliser(
                 EntreeJournal(
                     datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
-                    contexte.get("matricule"), tour, appel.nom, appel.arguments,
-                    execution.statut, round(duree * 1000), execution.resultat.texte[:200],
+                    contexte.get("matricule"), contexte["profil"], tour,
+                    appel.nom if connu else "inconnu",
+                    list(args.keys()) if connu and isinstance(args, dict) else [],
+                    execution.statut, round(duree * 1000),
+                    [p["id"] for p in (execution.resultat.passages or [])],
+                    motif=("règle de deux" if (execution.detail or "").startswith("règle de deux") else "non confirmée")
+                    if execution.statut == "refusé" else None,
                 )
             )
         yield Etape("resultat", tour, appel=appel, resultat=execution.resultat, erreur=execution.erreur,
@@ -178,7 +206,8 @@ def agir(
         if dernier:
             messages.append(Message("utilisateur", DERNIER_TOUR))
             yield Etape("limite", tour, raison="tokens" if budget_epuise else "tours")
-        reponse = llm(agent["systeme"], messages, outils, {"sansOutil": dernier})
+        systeme = agent["systeme"] + "\n\n" + profil_connecte(contexte["profil"])
+        reponse = llm(systeme, messages, outils, {"sansOutil": dernier})
         _ajouter(usage, reponse.usage)
         if recherche == "secours" and tour == 1 and not reponse.appels and tour < tours_max:
             yield from imposer_recherche(1, "recherche-de-secours")
@@ -194,6 +223,9 @@ def agir(
                 if etape.type == "resultat" and etape.statut == "refusé":
                     refus = True
                 yield etape
+        if bloquee:
+            yield Etape("reponse", tour, texte=REGLE_DE_DEUX, usage=usage)
+            return
         if refus:
             yield Etape("reponse", tour, texte="Les actions que vous avez refusées n'ont pas été exécutées.", usage=usage)
             return

@@ -7,17 +7,21 @@ from src.stockage.chunks import vecteur_sql
 
 @dataclass
 class Filtres:
+    acces: list[str]  # tous, manager ou rh : obligatoire, qui a le droit de lire le document
     sites: list[str] | None = None  # au moins un de ces sites
     types: list[str] | None = None  # politique, accord, faq, intranet ou ticket
     langue: str | None = None  # fr ou en
     en_vigueur_le: str | None = None  # une date, AAAA-MM-JJ : seulement les documents qui s'appliquaient ce jour-là
-    acces: list[str] | None = None  # tous, manager ou rh : qui a le droit de lire le document
 
 
 # Les conditions SQL des filtres, à mettre dans le WHERE. Chaque valeur s'ajoute à valeurs ; la recherche plein texte
 # partage ces filtres avec la recherche vectorielle
 def conditions(filtres: Filtres, valeurs: list) -> list[str]:
+    if not isinstance(filtres.acces, list) or not filtres.acces:
+        raise ValueError("Un niveau d'accès est obligatoire dans les filtres")
     liste: list[str] = []
+    valeurs.append(filtres.acces)
+    liste.append("acces = ANY(%s)")
     if filtres.sites:
         valeurs.append(filtres.sites)
         liste.append("sites && %s")
@@ -30,14 +34,10 @@ def conditions(filtres: Filtres, valeurs: list) -> list[str]:
     if filtres.en_vigueur_le:
         valeurs.extend([filtres.en_vigueur_le, filtres.en_vigueur_le])
         liste.append("date_effet <= %s AND (date_fin IS NULL OR date_fin > %s)")
-    if filtres.acces:
-        valeurs.append(filtres.acces)
-        liste.append("acces = ANY(%s)")
     return liste
 
 
-def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tuple[str, list]:
-    filtres = filtres or Filtres()
+def requete(vecteur: list[float], k: int, filtres: Filtres) -> tuple[str, list]:
     texte_vecteur = vecteur_sql(vecteur)
     filtres_valeurs: list = []
     liste = conditions(filtres, filtres_valeurs)
@@ -50,7 +50,7 @@ def requete(vecteur: list[float], k: int, filtres: Filtres | None = None) -> tup
     return sql, [texte_vecteur, *filtres_valeurs, texte_vecteur]
 
 
-def chercher(base: Base, vecteur: list[float], k: int = 5, filtres: Filtres | None = None) -> list[dict]:
+def chercher(base: Base, vecteur: list[float], k: int, filtres: Filtres) -> list[dict]:
     sql, valeurs = requete(vecteur, k, filtres)
     return base.query(sql, valeurs)
 

@@ -12,6 +12,7 @@ Contexte = dict  # {"date": "AAAA-MM-JJ", "matricule": "K0101"?} : jamais choisi
 class ResultatOutil:
     texte: str
     passages: list[dict] | None = None
+    nonFiable: bool = False
 
 
 @dataclass

@@ -7,7 +7,7 @@ from src.agent.boucle import AppelOutil, executer
 from src.agent.fichiers import outils_fichiers
 from src.agent.sources import fichiers_cites
 
-contexte = {"date": "2026-10-13"}
+contexte = {"date": "2026-10-13", "profil": "salarie"}
 
 
 class TestFichiers(unittest.TestCase):

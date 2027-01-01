@@ -18,9 +18,9 @@ args = parser.parse_args()
 
 connexion = connecter()
 base = BasePostgres(connexion)
-recherche = chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date))
+recherche = chercher_documents(lambda requete, date, profil: trouver_passages(base, requete, PASSAGES_DEMANDES, profil, date))
 systeme = lire_prompt_systeme("prompts/rhea-agent.md")
-graphe = agent_mastra([recherche], {"date": args.date}, systeme.texte)
+graphe = agent_mastra([recherche], {"date": args.date, "profil": "salarie"}, systeme.texte)
 try:
     debut = time.perf_counter()
     etat = graphe.invoke({"messages": [Message("utilisateur", fin_du_message(args.question, args.date))], "reponse": ""})

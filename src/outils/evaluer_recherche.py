@@ -57,7 +57,7 @@ try:
         if reglages["condensation"] and q.get("historique") and outils.llm:
             question = condenser(question, q["historique"], outils.llm)
         mots_cles = enrichir(question) if reglages["vocabulaire"] and reglages["mode"] != "vectorielle" else question
-        candidats = trouver_passages(base, mots_cles, args.k, q.get("date"), reglages, outils, PROFONDEUR)
+        candidats = trouver_passages(base, mots_cles, args.k, "salarie", q.get("date"), reglages, outils, PROFONDEUR)
         trouves = [c["id"] for c in candidats]
         m = mesurer_recuperation(trouves, q["passages"], args.k)
         mesures.append(m)

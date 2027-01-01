@@ -46,7 +46,7 @@ base = BasePostgres(connexion)
 recherches = (
     outils_fichiers(DOSSIER_TEXTES)
     if args.sources == "fichiers"
-    else [chercher_documents(lambda requete, date: trouver_passages(base, requete, PASSAGES_DEMANDES, date))]
+    else [chercher_documents(lambda requete, date, profil: trouver_passages(base, requete, PASSAGES_DEMANDES, profil, date))]
 )
 llm_simple = creer_llm()
 outils = [
@@ -71,6 +71,7 @@ def confirmer(appel: AppelOutil, action: str) -> bool:
     return bool(re.fullmatch(r"o(ui)?", reponse.strip(), re.IGNORECASE))
 
 
+profil = profil_de_session(base, args.matricule)
 agent = {
     "llm": creer_llm_agent(),
     "outils": outils,
@@ -80,6 +81,7 @@ agent = {
     "condenser": lambda q, h: condenser(q, h, llm_simple),
     "confirmer": confirmer,
     "journaliser": journal_jsonl(),
+    "profil": profil,
     "appelsDOffice": [{"id": "organigramme-d-office", "nom": "consulter_organigramme", "arguments": {"personne": None}}] if args.matricule else [],
 }
 
@@ -100,7 +102,7 @@ vus: list[dict] = []
 fichiers_vus: set[str] = set()
 debut = time.perf_counter()
 try:
-    for etape in agir(question, agent, {"date": args.date, "matricule": args.matricule}):
+    for etape in agir(question, agent, {"date": args.date, "matricule": args.matricule, "profil": profil}):
         if etape.type == "appel":
             quand = "D'office" if etape.tour == 0 else f"Tour {etape.tour}, secours" if etape.appel.id == "recherche-de-secours" else f"Tour {etape.tour}"
             print(f"{quand} : {etape.appel.nom}({etape.appel.arguments})")
