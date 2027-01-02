@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhéa — assistant RH de Kalyo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Rhéa</h1>
+    <label class="session">Matricule <input id="matricule" value="K0101" size="7" aria-label="Matricule de la session"></label>
+    <nav id="onglets" aria-label="Vues">
+      <button data-vue="conversation" class="actif">Conversation <kbd>Alt+1</kbd></button>
+      <button data-vue="trace">Trace <kbd>Alt+2</kbd></button>
+      <button data-vue="observations">Observations <kbd>Alt+3</kbd></button>
+      <button data-vue="sources">Sources <kbd>Alt+4</kbd></button>
+      <button data-vue="brouillons">Boîte RH <kbd>Alt+5</kbd></button>
+    </nav>
+    <span id="config" class="muet"></span>
+  </header>
+
+  <main>
+    <section id="vue-conversation" class="vue actif">
+      <form id="formulaire" class="question">
+        <input id="champ" placeholder="Posez votre question RH…" value="Combien de jours de télétravail ai-je par semaine ?" required>
+        <button type="submit">Envoyer</button>
+        <button type="button" id="arreter" hidden>Arrêter</button>
+      </form>
+      <div id="conversation" class="pile"></div>
+    </section>
+
+    <section id="vue-trace" class="vue">
+      <h2>Trace de la dernière question</h2>
+      <p class="muet">Chaque étape, sa durée, son modèle et ses tokens. Aucune trace en production.</p>
+      <ul id="etapes" class="etapes"></ul>
+    </section>
+
+    <section id="vue-observations" class="vue">
+      <h2>Observations des 30 derniers jours</h2>
+      <p id="resume-observations" class="muet"></p>
+      <table id="table-observations"></table>
+    </section>
+
+    <section id="vue-sources" class="vue">
+      <h2>Sources et synchronisations</h2>
+      <div id="carte-sync" class="carte"></div>
+      <h3>Fichiers suivis</h3>
+      <table id="table-sources"></table>
+      <h3>File du travailleur</h3>
+      <table id="table-taches"></table>
+    </section>
+
+    <section id="vue-brouillons" class="vue">
+      <h2>Boîte RH — brouillons préparés</h2>
+      <p class="muet">Réservé au profil <code>rh</code> : contient des questions et réponses de salariés.</p>
+      <div id="brouillons"></div>
+    </section>
+  </main>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

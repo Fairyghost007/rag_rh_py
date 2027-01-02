@@ -1,0 +1,45 @@
+:root { color-scheme: light; --bord: #dbe3ec; --fond: #f7f9fc; --texte: #1c2430; --muet: #617082; --bleu: #1d4ed8; }
+* { box-sizing: border-box; }
+body { font: 15px/1.5 system-ui, -apple-system, sans-serif; margin: 0; color: var(--texte); background: var(--fond); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; padding: .7rem 1.2rem; background: #fff; border-bottom: 1px solid var(--bord); position: sticky; top: 0; z-index: 2; }
+h1 { font-size: 1.3rem; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+nav { display: flex; gap: .35rem; flex-wrap: wrap; }
+nav button { padding: .35rem .7rem; border: 1px solid var(--bord); border-radius: .4rem; background: #fff; cursor: pointer; font: inherit; }
+nav button.actif { background: var(--bleu); color: #fff; border-color: var(--bleu); }
+kbd { font-size: .7rem; opacity: .7; margin-left: .3rem; }
+.muet { color: var(--muet); font-size: .88rem; }
+.session { font-size: .88rem; color: var(--muet); }
+.session input { border: 1px solid var(--bord); border-radius: .3rem; padding: .2rem .35rem; }
+main { max-width: 980px; margin: 1.2rem auto; padding: 0 1rem; }
+.vue { display: none; }
+.vue.actif { display: block; }
+.question { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.question input { flex: 1; padding: .65rem .8rem; border: 1px solid var(--bord); border-radius: .45rem; font: inherit; }
+button { padding: .6rem 1rem; border: 0; border-radius: .45rem; background: var(--bleu); color: #fff; cursor: pointer; font: inherit; }
+button[hidden] { display: none; }
+.pile { display: flex; flex-direction: column; gap: 1rem; }
+.echange { background: #fff; border: 1px solid var(--bord); border-radius: .6rem; padding: .9rem 1rem; }
+.question-utilisateur { font-weight: 600; margin-bottom: .5rem; }
+.reponse { white-space: pre-wrap; }
+.sources { margin: .6rem 0 0; padding: 0; list-style: none; font-size: .86rem; color: var(--muet); }
+.sources li { margin: .2rem 0; }
+.source-drive { display: inline-block; margin-left: .4rem; font-size: .8rem; color: #8a5a00; }
+.avis { margin-top: .6rem; display: flex; gap: .4rem; align-items: center; font-size: .85rem; }
+.avis button { padding: .2rem .55rem; background: #eef2f7; color: var(--texte); border: 1px solid var(--bord); }
+.avis button.selectionne { background: #dbeafe; border-color: var(--bleu); }
+.carte, .echange { background: #fff; border: 1px solid var(--bord); border-radius: .6rem; padding: .8rem 1rem; margin-bottom: .8rem; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: .88rem; }
+th, td { text-align: left; padding: .45rem .6rem; border-bottom: 1px solid var(--bord); vertical-align: top; }
+th { background: #f0f4f9; }
+ul.etapes { padding-left: 1rem; list-style: none; }
+ul.etapes li { border-left: 2px solid var(--bord); margin: .3rem 0; padding: .2rem .7rem; background: #fff; }
+ul.etapes ul { padding-left: .6rem; list-style: none; }
+details summary { cursor: pointer; }
+pre { background: #f3f6fa; padding: .5rem; overflow-x: auto; font-size: .8rem; }
+.erreur { color: #b91c1c; }
+.refus { color: #b91c1c; font-weight: 600; }
+.source-drive { margin: .3rem 0 0; font-size: .8rem; color: #8a5a00; }
+.lien-externe { color: var(--bleu); text-decoration: none; }
+.echange .sources li { margin: .35rem 0; }

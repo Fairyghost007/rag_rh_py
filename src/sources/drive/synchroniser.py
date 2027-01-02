@@ -37,7 +37,13 @@ def _bilan_vide(jeton: str | None = None) -> dict:
     return {"ajoutes": [], "modifies": [], "retires": [], "ecartes": [], "jeton": jeton}
 
 
-def synchroniser_tout(client, annuaire: dict, dossier: str) -> dict:
+# Un lien qui ne donne aucun accès : Drive applique ses propres partages
+def lien_du_fichier(id_: str, mime_type: str | None = None) -> str:
+    return (f"https://docs.google.com/document/d/{id_}/edit" if mime_type == "application/vnd.google-apps.document"
+            else f"https://drive.google.com/file/d/{id_}/view")
+
+
+def synchroniser_tout(client, annuaire: dict, dossier: str, relire: bool = False) -> dict:
     precedent = lire_etat()
     etat = precedent if precedent and precedent["dossier"] == dossier else {
         "dossier": dossier, "jeton": None, "fichiers": {}, "ecartes": {}, "dernier": None,
@@ -57,12 +63,15 @@ def synchroniser_tout(client, annuaire: dict, dossier: str) -> dict:
         etat["ecartes"].pop(f["id"], None)
         version = f.get("version") or f["modifiedTime"]
         avant = etat["fichiers"].get(f["id"])
-        if avant and avant["version"] == version and avant["acces"] == acces["niveau"]:
+        if avant and avant["version"] == version and avant["acces"] == acces["niveau"] and (not relire or (avant.get("modifie") and avant.get("lu"))):
             continue
         ecrire_copie(f, client.contenu(f["id"]), acces["niveau"], dossier)
         etat["fichiers"][f["id"]] = {
             "id": f["id"], "name": f["name"], "acces": acces["niveau"], "version": version,
             "modifiedTime": f["modifiedTime"], "dossier": dossier,
+            "mimeType": f.get("mimeType"),
+            "modifie": f["modifiedTime"],
+            "lu": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
         }
         (bilan["modifies"] if avant else bilan["ajoutes"]).append(f["name"])
     for id_, f in list(etat["fichiers"].items()):
@@ -110,6 +119,9 @@ def suivre_changements(client, annuaire: dict, dossier: str) -> dict:
         etat["fichiers"][id_] = {
             "id": f["id"], "name": f["name"], "acces": acces["niveau"], "version": version,
             "modifiedTime": f["modifiedTime"], "dossier": dossier,
+            "mimeType": f.get("mimeType"),
+            "modifie": f["modifiedTime"],
+            "lu": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
         }
         (bilan["modifies"] if avant else bilan["ajoutes"]).append(f["name"])
     etat["jeton"] = jeton
