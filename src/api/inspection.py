@@ -19,7 +19,7 @@ def lecteur_des_sources(base, fichiers: dict | None = None):
 
     def sources(profil: str) -> dict:
         drive = lire_etat(fichiers["drive"])
-        tous = [{
+        tous = ([{
             "document": f"DRV-{id_.upper()}",
             "nom": f.get("name"),
             "acces": f.get("acces"),
@@ -28,7 +28,7 @@ def lecteur_des_sources(base, fichiers: dict | None = None):
             "lu": f.get("lu"),
             "version": f.get("version"),
             "lien": lien_du_fichier(id_, f.get("mimeType")),
-        } for id_, f in (drive.get("fichiers") or {}).items() if drive]
+        } for id_, f in (drive.get("fichiers") or {}).items()] if drive else [])
         # Un fichier écarté ne montre même pas son titre hors service RH : un titre peut révéler un document réservé
         visibles = sorted(
             (f for f in tous if (f["acces"] in NIVEAUX[profil] if f["acces"] else profil == "rh")),

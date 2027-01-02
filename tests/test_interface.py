@@ -86,6 +86,14 @@ class TestInterface(unittest.TestCase):
             self.assertEqual(len(rh["drive"]["fichiers"]), 2)
             self.assertEqual(rh["drive"]["refuses"], [{"document": "DRV-DRV-003", "refus": "expéditeur inconnu de l'annuaire"}])
 
+    def test_api_sources_sans_etat_drive_ne_echoue_pas(self):
+        with tempfile.TemporaryDirectory() as dossier:
+            lecteur = lecteur_des_sources(self.base, {"drive": str(Path(dossier) / "absent.json")})
+            self.assertIsNone(lecteur["sources"]("salarie")["drive"])
+        reponse = self.client.get("/api/sources", headers={"X-Matricule": "K0101"})
+        self.assertEqual(reponse.status_code, 200)
+        self.assertIn("drive", reponse.json())
+
     def test_la_boite_rh_est_protegee_et_les_avis_enregistres(self):
         fils = [{"id": "f-1", "sujet": "Télétravail", "expediteur": "m@kalyo.example",
                  "message": "Bonjour", "label": "RH", "brouillon": "Trois jours", "envoye": None, "corrige": False}]
