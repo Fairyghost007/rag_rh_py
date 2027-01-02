@@ -14,6 +14,7 @@ class TestTaches(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls.base.query("DELETE FROM taches")
         cls.connexion.close()
 
     def test_cycle_de_vie_d_une_tache(self):
