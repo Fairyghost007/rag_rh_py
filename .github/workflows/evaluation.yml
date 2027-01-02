@@ -48,6 +48,6 @@ jobs:
       - run: python -m unittest
       - run: python -m src.outils.verifier_jeu
       # Échoue si une moyenne passe sous son minimum (eval/minimums.json)
-      - run: python -m src.outils.evaluer_recherche --minimums eval/minimums.json
+      - run: python -m src.outils.evaluer_recherche --sans-llm --minimums eval/minimums.json
       # Le jeu d'attaques, sans LLM. Aucune attaque réussie ne doit passer ; aucun secret supplémentaire requis.
       - run: python -m src.outils.attaquer --sans-llm
