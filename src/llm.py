@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from src.repris import avec_reprises
+from src.trace.trace import Description, apercu, etape
 
 MAX_TOKENS = 1024  # plafond de la sortie (réflexion comprise chez gpt-oss), large pour une ou deux phrases
 
@@ -39,13 +40,13 @@ def appel_groq(modele: str | None = None) -> Llm:
     client = Groq(api_key=config.GROQ_API_KEY)
     reflechit = "gpt-oss" in modele
 
-    def appel(debut: str, fin: str) -> ReponseLlm:
+    def calculer(debut: str, fin: str) -> ReponseLlm:
         options = {"reasoning_effort": "low"} if reflechit else {}
         reponse = avec_reprises(
             lambda: client.chat.completions.create(
                 model=modele,
                 max_completion_tokens=MAX_TOKENS,
-                temperature=0,  # un juge déterministe : la même réponse reçoit le même verdict
+                temperature=0,
                 messages=[{"role": "user", "content": f"{debut}\n\n{fin}"}],
                 **options,
             )
@@ -57,6 +58,12 @@ def appel_groq(modele: str | None = None) -> Llm:
             reponse.choices[0].message.content or "",
             Usage(usage.prompt_tokens or 0, en_cache, usage.completion_tokens or 0),
         )
+
+    def appel(debut: str, fin: str) -> ReponseLlm:
+        return etape("appel-llm", "Appel au LLM", lambda: calculer(debut, fin),
+                     lambda r: Description(f"{r.usage.entree} tokens en entrée, {r.usage.sortie} en sortie",
+                                           {"consigne": apercu(debut, 4000), "message": apercu(fin, 4000), "reponse": apercu(r.texte, 2000)},
+                                           r.usage, {"fournisseur": config.LLM_PROVIDER, "modele": modele}))
 
     return appel
 

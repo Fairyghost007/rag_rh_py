@@ -11,6 +11,7 @@ from pydantic import BaseModel, ValidationError
 from src.agent.llm_agent import AppelOutil, LlmAgent, Message, ReponseAgent
 from src.generation.prompt import fin_du_message
 from src.recherche.droits import profil_connecte
+from src.trace.trace import Description, etape as etape_tracee, noter, pluriel
 from src.llm import Usage
 
 TOURS_MAX = 5
@@ -205,9 +206,14 @@ def agir(
         dernier = tour > 1 and (tour == tours_max or budget_epuise)
         if dernier:
             messages.append(Message("utilisateur", DERNIER_TOUR))
+            noter("limite", "Dernier tour", Description("budget de tokens épuisé" if budget_epuise else "nombre de tours atteint", {"tour": tour}))
             yield Etape("limite", tour, raison="tokens" if budget_epuise else "tours")
         systeme = agent["systeme"] + "\n\n" + profil_connecte(contexte["profil"])
-        reponse = llm(systeme, messages, outils, {"sansOutil": dernier})
+        reponse = etape_tracee("appel-agent", f"Tour {tour} : décision de l'agent",
+                        lambda: llm(systeme, messages, outils, {"sansOutil": dernier}),
+                        lambda r: Description(pluriel(len(r.appels), "appel") + " d'outil" if r.appels else "réponse sans outil",
+                                              {"appels": [{"nom": a.nom, "arguments": a.arguments} for a in r.appels]},
+                                              r.usage, agent.get("modele")))
         _ajouter(usage, reponse.usage)
         if recherche == "secours" and tour == 1 and not reponse.appels and tour < tours_max:
             yield from imposer_recherche(1, "recherche-de-secours")

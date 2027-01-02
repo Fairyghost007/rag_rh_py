@@ -13,3 +13,7 @@ donnees/
 eval/candidates.json
 eval/traces/
 journal/
+
+eval/production/resultats/
+eval/production/a-relire/
+eval/production/etiquettes*.json

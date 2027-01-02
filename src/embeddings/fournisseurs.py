@@ -8,6 +8,7 @@ import httpx2
 from src.config import Config, config
 from src.embeddings.lots import avec_reprises, par_lots
 from src.embeddings.similarite import normaliser
+from src.trace.trace import Description, apercu, etape, pluriel
 
 # La question d'un salarié (requête) ou un passage du corpus (document) : certains modèles les encodent différemment
 Usage = Literal["requete", "document"]
@@ -84,7 +85,13 @@ def creer_embedder(reglages: Config = config) -> Embedder:
         vecteurs = par_lots(textes, TAILLE_LOT, lambda lot: avec_reprises(lambda: appel(lot, usage)))
         return [normaliser(v) for v in vecteurs]  # longueur 1 : ensuite, le produit scalaire suffit
 
-    return vectoriser
+    modele = {"fournisseur": reglages.EMBEDDING_PROVIDER, "modele": reglages.EMBEDDING_MODEL}
+    return lambda textes, usage: etape(
+        "embedding", "Vecteur de la requête" if usage == "requete" else "Vecteurs des documents",
+        lambda: vectoriser(textes, usage),
+        lambda v: Description(f"{pluriel(len(v), 'vecteur')} de {len(v[0]) if v else 0} dimensions",
+                              {"textes": [apercu(t, 300) for t in textes]}, modele=modele),
+    )
 
 
 # L'embedder configuré dans .env, celui qu'utilise tout le projet

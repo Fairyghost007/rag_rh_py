@@ -29,3 +29,35 @@ def combinaisons(n: int, k: int) -> float:
     for i in range(1, k + 1):
         resultat = resultat * (n - k + i) / i
     return resultat
+
+
+def au_plus(k: int, n: int, p: float) -> float:
+    """Probabilité d'obtenir au plus k échecs sur n questions pour un taux réel p (loi binomiale)."""
+    if p <= 0:
+        return 1
+    if p >= 1:
+        return 1 if k >= n else 0
+    terme = (1 - p) ** n
+    somme = terme
+    for i in range(min(k, n)):
+        terme *= ((n - i) / (i + 1)) * (p / (1 - p))
+        somme += terme
+    return min(1, somme)
+
+
+def borne_des_echecs(k: int, n: int, confiance: float = 0.95) -> float:
+    """Borne haute du vrai taux d'échec à 95 % (Clopper-Pearson unilatéral)."""
+    if k >= n:
+        return 1
+    bas, haut = 0.0, 1.0
+    for _ in range(60):
+        milieu = (bas + haut) / 2
+        if au_plus(k, n, milieu) > 1 - confiance:
+            bas = milieu
+        else:
+            haut = milieu
+    return haut
+
+
+def regle_de_trois(n: int) -> float:
+    return 3 / n

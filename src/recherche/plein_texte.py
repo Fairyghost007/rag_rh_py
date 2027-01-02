@@ -2,6 +2,7 @@
 # type BM25. Elle ne compare pas des sens mais des mots : un code (EMA), un numéro d'article (12.3) ou un nom propre
 # écrit dans la question trouve les passages qui le contiennent, mais un synonyme ne trouve rien
 from src.recherche.vectorielle import Filtres, conditions
+from src.trace.trace import Description, en_bref, etape, pluriel
 from src.stockage.base import Base
 
 # Les deux réglages de BM25, à leurs valeurs habituelles. k1 : saturation d'un mot répété ; b : correction de longueur
@@ -45,4 +46,5 @@ def requete_plein_texte(question: str, k: int, filtres: Filtres) -> tuple[str, l
 
 def chercher_plein_texte(base: Base, question: str, k: int, filtres: Filtres) -> list[dict]:
     sql, valeurs = requete_plein_texte(question, k, filtres)
-    return base.query(sql, valeurs)
+    return etape("recherche-plein-texte", "Recherche plein texte", lambda: base.query(sql, valeurs),
+                 lambda rows: Description(pluriel(len(rows), "candidat"), {"mots": question, "k": k, "filtres": filtres.__dict__, "candidats": [en_bref(r) for r in rows]}))

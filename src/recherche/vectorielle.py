@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from src.stockage.base import Base
 from src.stockage.chunks import vecteur_sql
+from src.trace.trace import Description, en_bref, etape, pluriel
 
 
 @dataclass
@@ -52,7 +53,8 @@ def requete(vecteur: list[float], k: int, filtres: Filtres) -> tuple[str, list]:
 
 def chercher(base: Base, vecteur: list[float], k: int, filtres: Filtres) -> list[dict]:
     sql, valeurs = requete(vecteur, k, filtres)
-    return base.query(sql, valeurs)
+    return etape("recherche-vectorielle", "Recherche vectorielle", lambda: base.query(sql, valeurs),
+                 lambda rows: Description(pluriel(len(rows), "candidat"), {"k": k, "filtres": filtres.__dict__, "candidats": [en_bref(r) for r in rows]}))
 
 
 # La similarité cosinus de passages donnés par leur identifiant : pour ceux qu'une autre recherche a trouvés

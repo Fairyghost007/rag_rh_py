@@ -13,6 +13,7 @@ class Config(BaseModel):
     JUGE_MODEL: str | None = None  # le modèle du juge d'évaluation, chez Groq ; vide ou absent : LLM_MODEL
     GEMINI_API_KEY: str | None = None  # RAG géré : Gemini API File Search
     FILE_SEARCH_MODEL: str = "gemini-3.5-flash-lite"
+    VERIFICATION: Literal["oui", "non"] = "non"  # vérification des affirmations avant la réponse (chapitre 14)
     EMBEDDING_PROVIDER: Literal["jina", "voyage"] = "jina"
     EMBEDDING_MODEL: str = Field(min_length=1)
     GROQ_API_KEY: str | None = None
