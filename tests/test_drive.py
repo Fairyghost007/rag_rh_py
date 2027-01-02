@@ -86,7 +86,7 @@ class TestDrive(unittest.TestCase):
                 self.assertEqual(b1["ajoutes"], ["Guide"])
                 self.assertEqual(b1["jeton"], "1")
                 self.assertEqual(lire_etat()["fichiers"]["d1"]["acces"], "tous")
-                self.assertIn("acces: tous", (Path("corpus/drive/DRV-d1.md")).read_text(encoding="utf-8"))
+                self.assertIn("acces: tous", (Path("corpus/drive/DRV-D1.md")).read_text(encoding="utf-8"))
                 self.assertEqual(synchroniser_tout(client, annuaire, "kalyo-rh")["ajoutes"], [])
                 etat["version"] = "2"
                 etat["journaux"].append({"fileId": "d1", "time": "2026-10-05T00:00:00Z",
@@ -95,7 +95,7 @@ class TestDrive(unittest.TestCase):
                 etat["jeton"] = 2
                 b2 = suivre_changements(client, annuaire, "kalyo-rh")
                 self.assertEqual(b2["modifies"], ["Guide"])
-                self.assertIn("Version 2.", Path("corpus/drive/DRV-d1.md").read_text(encoding="utf-8"))
+                self.assertIn("Version 2.", Path("corpus/drive/DRV-D1.md").read_text(encoding="utf-8"))
             finally:
                 __import__("os").chdir(cwd)
                 serveur.shutdown()

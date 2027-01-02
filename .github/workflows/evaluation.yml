@@ -40,10 +40,12 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: docker compose up -d --wait
-      - run: python -m unittest
+      - run: python -m src.outils.charger_donnees_rh
       - run: python -m src.outils.ingest
       - run: python -m src.outils.decouper
       - run: python -m src.outils.indexer
+      # Les tests lisent donnees/documents.jsonl, salaries/soldes et rhea_lecture : après le setup.
+      - run: python -m unittest
       - run: python -m src.outils.verifier_jeu
       # Échoue si une moyenne passe sous son minimum (eval/minimums.json)
       - run: python -m src.outils.evaluer_recherche --minimums eval/minimums.json
