@@ -21,7 +21,7 @@ from src.ingestion.tickets import charger_tickets, texte_du_ticket
 
 # Les dossiers du corpus à indexer. Les soldes de congés, en SQL, ne sont pas du texte à indexer. Dans scans,
 # python -m src.outils.scans écrit, à côté de chaque image, sa transcription en Markdown (les images ne sont pas lues ici)
-DOSSIERS = ["politiques", "accords", "managers", "groupe", "intranet", "faq", "tickets", "scans"]
+DOSSIERS = ["politiques", "accords", "managers", "groupe", "intranet", "faq", "tickets", "scans", "drive"]
 FORMATS = [".pdf", ".html", ".md", ".json"]
 
 
@@ -31,7 +31,7 @@ def lister_fichiers(racine: str = "corpus") -> list[str]:
         try:
             noms = sorted(os.listdir(os.path.join(racine, dossier)))
         except FileNotFoundError:
-            if dossier == "scans":
+            if dossier in ("scans", "drive"):
                 continue  # un corpus sans document scanné n'a pas de dossier scans
             raise
         for nom in noms:

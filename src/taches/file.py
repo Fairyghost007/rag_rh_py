@@ -3,7 +3,7 @@
 SCHEMA_TACHES = """
 CREATE TABLE IF NOT EXISTS taches (
   id bigserial PRIMARY KEY,
-  nom text NOT NULL CHECK (nom IN ('reindexer', 'effacer')),
+  nom text NOT NULL CHECK (nom IN ('reindexer', 'effacer', 'drive', 'gmail')),
   arguments jsonb NOT NULL DEFAULT '{}'::jsonb,
   statut text NOT NULL DEFAULT 'en_attente' CHECK (statut IN ('en_attente', 'en_cours', 'terminee', 'echec')),
   cree_le timestamptz NOT NULL DEFAULT now(),

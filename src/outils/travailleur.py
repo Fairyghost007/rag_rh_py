@@ -34,6 +34,9 @@ def faire(tache: dict) -> None:
             executer_commande(["src.outils.ingest"])
             executer_commande(["src.outils.decouper"])
             executer_commande(["src.outils.indexer"])
+        elif tache["nom"] in ("drive", "gmail"):
+            executer_commande(["src.outils.drive", "suivre"])
+            executer_commande(["src.outils.gmail", "preparer"])
         elif tache["nom"] == "effacer":
             import re
             document = str(args.get("document", ""))

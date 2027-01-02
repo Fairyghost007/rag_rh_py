@@ -13,7 +13,8 @@ mcp==2.4.1
 pdfplumber==0.11.10
 pgvector==0.3.6  # imposé par langchain-postgres
 pglast==8.9  # analyseur PostgreSQL (libpg-query) pour valider le SQL du LLM
-regex==2026.12.2  # \p{Default_Ignorable_Code_Point} pour les caractères invisibles
+regex==2026.12.2
+cryptography==48.0.1  # JWT RS256 du compte de service Google Drive  # \p{Default_Ignorable_Code_Point} pour les caractères invisibles
 psycopg==3.3.10
 psycopg-binary==3.3.10
 pydantic==2.14.4
